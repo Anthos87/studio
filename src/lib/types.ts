@@ -1,0 +1,36 @@
+import type { Timestamp } from 'firebase/firestore';
+
+export type UserProfile = {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  photoURL: string | null;
+  role: 'intern' | 'mentor';
+};
+
+export type Task = {
+  id: string;
+  title: string;
+  description: string;
+  status: 'todo' | 'inprogress' | 'done';
+  createdAt: Timestamp;
+  userId: string;
+  topic?: string;
+};
+
+export type Resource = {
+  id: string;
+  title: string;
+  url: string;
+  type: 'video' | 'article' | 'document' | 'course';
+  topic: string;
+  createdAt: Timestamp;
+};
+
+export type Note = {
+  id: string;
+  content: string;
+  mood: 'great' | 'good' | 'neutral' | 'bad';
+  createdAt: Timestamp;
+  userId: string;
+};
