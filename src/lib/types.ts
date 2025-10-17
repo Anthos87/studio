@@ -37,3 +37,24 @@ export type Note = {
 };
 
 export type User = FirebaseUser;
+
+export type QuizQuestion = {
+  question: string;
+  options: string[];
+  correctAnswer: number;
+};
+
+export type Quiz = {
+  id: string;
+  title: string;
+  technology: string;
+  questions: QuizQuestion[];
+};
+
+export type QuizResult = {
+  id: string;
+  userId: string;
+  quizId: string;
+  score: number;
+  completedAt: Timestamp;
+};

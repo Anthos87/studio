@@ -10,7 +10,8 @@ import {
   BookOpen,
   StickyNote,
   User as UserIcon,
-  ChevronDown
+  ChevronDown,
+  BrainCircuit
 } from 'lucide-react';
 
 import {
@@ -36,6 +37,7 @@ const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/resources', icon: BookOpen, label: 'Resources' },
   { href: '/notes', icon: StickyNote, label: 'Notes' },
+  { href: '/quizzes', icon: BrainCircuit, label: 'Quizzes' },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -80,15 +82,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <SidebarMenu>
             {navItems.map((item) => (
               <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton
-                  isActive={pathname === item.href}
-                  asChild
-                >
-                  <Link href={item.href}>
+                 <Link href={item.href} passHref legacyBehavior>
+                  <SidebarMenuButton
+                    as="a"
+                    isActive={pathname.startsWith(item.href)}
+                  >
                     <item.icon />
                     <span>{item.label}</span>
-                  </Link>
-                </SidebarMenuButton>
+                  </SidebarMenuButton>
+                </Link>
               </SidebarMenuItem>
             ))}
           </SidebarMenu>
