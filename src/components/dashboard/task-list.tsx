@@ -11,8 +11,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { db } from '@/lib/firebase';
-import { useAuth } from '@/contexts/auth-provider';
+import { useFirestore, useUser } from '@/firebase';
 import type { Task } from '@/lib/types';
 import { AddTaskDialog } from './add-task-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -23,15 +22,16 @@ import { cn } from '@/lib/utils';
 export function TaskList() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
-  const { user } = useAuth();
+  const { user } = useUser();
   const { toast } = useToast();
+  const firestore = useFirestore();
 
   const fetchTasks = useCallback(() => {
     if (!user) return;
 
     setLoading(true);
     const q = query(
-      collection(db, 'tasks'),
+      collection(firestore, 'tasks'),
       where('userId', '==', user.uid),
       orderBy('createdAt', 'desc')
     );
@@ -54,7 +54,7 @@ export function TaskList() {
     });
 
     return unsubscribe;
-  }, [user, toast]);
+  }, [user, toast, firestore]);
 
   useEffect(() => {
     const unsubscribe = fetchTasks();
@@ -63,7 +63,7 @@ export function TaskList() {
 
   const handleTaskStatusChange = async (task: Task) => {
     const newStatus = task.status === 'done' ? 'todo' : 'done';
-    const taskRef = doc(db, 'tasks', task.id);
+    const taskRef = doc(firestore, 'tasks', task.id);
     try {
       await updateDoc(taskRef, { status: newStatus });
     } catch (error) {
@@ -76,7 +76,7 @@ export function TaskList() {
   };
 
   const handleDeleteTask = async (taskId: string) => {
-    const taskRef = doc(db, 'tasks', taskId);
+    const taskRef = doc(firestore, 'tasks', taskId);
     try {
       await deleteDoc(taskRef);
       toast({

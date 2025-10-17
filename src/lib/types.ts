@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore';
+import { type User as FirebaseUser } from 'firebase/auth';
 
 export type UserProfile = {
   uid: string;
@@ -34,3 +35,5 @@ export type Note = {
   createdAt: Timestamp;
   userId: string;
 };
+
+export type User = FirebaseUser;

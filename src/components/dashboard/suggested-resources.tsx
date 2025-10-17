@@ -8,12 +8,12 @@ import { suggestRelevantResources } from '@/ai/flows/suggest-relevant-resources'
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '../ui/button';
 import Link from 'next/link';
-import { useAuth } from '@/contexts/auth-provider';
+import { useUser } from '@/firebase';
 
 export function SuggestedResources() {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const { userProfile } = useAuth();
+  const { user } = useUser();
 
   useEffect(() => {
     const getSuggestions = async () => {
@@ -51,7 +51,7 @@ export function SuggestedResources() {
             </div>
         ) : suggestions.length > 0 ? (
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">Based on your activity, {userProfile?.displayName?.split(' ')[0] || 'you'} might like these:</p>
+            <p className="text-sm text-muted-foreground">Based on your activity, {user?.displayName?.split(' ')[0] || 'you'} might like these:</p>
             <ul className="space-y-2">
               {suggestions.slice(0, 3).map((suggestion, index) => (
                 <li key={index} className="flex items-center text-sm font-medium">

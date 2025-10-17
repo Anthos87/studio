@@ -9,7 +9,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
-  updateProfile
+  updateProfile,
+  GoogleAuthProvider,
 } from 'firebase/auth';
 import {
   LoaderCircle,
@@ -42,7 +43,7 @@ import {
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
-import { auth, googleProvider } from '@/lib/firebase';
+import { useAuth } from '@/firebase';
 import { Logo } from '@/components/icons/logo';
 
 const formSchema = z.object({
@@ -63,6 +64,8 @@ export function AuthForm({ variant }: AuthFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
+  const auth = useAuth();
+  const googleProvider = new GoogleAuthProvider();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),

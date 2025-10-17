@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/icons/logo';
-import { useAuth } from '@/contexts/auth-provider';
+import { useUser, useAuth } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
@@ -40,7 +40,8 @@ const navItems = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, userProfile } = useAuth();
+  const { user } = useUser();
+  const auth = useAuth();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -98,12 +99,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Button variant="ghost" className="w-full justify-start h-auto p-2">
                   <div className="flex items-center gap-3">
                     <Avatar className="h-9 w-9">
-                      <AvatarImage src={userProfile?.photoURL ?? undefined} alt={userProfile?.displayName ?? 'User'} />
-                      <AvatarFallback>{getInitials(userProfile?.displayName)}</AvatarFallback>
+                      <AvatarImage src={user?.photoURL ?? undefined} alt={user?.displayName ?? 'User'} />
+                      <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
                     </Avatar>
                     <div className="text-left hidden group-data-[state=expanded]:block">
-                      <p className="font-semibold text-sm truncate">{userProfile?.displayName ?? 'Intern'}</p>
-                      <p className="text-xs text-muted-foreground truncate">{userProfile?.email}</p>
+                      <p className="font-semibold text-sm truncate">{user?.displayName ?? 'Intern'}</p>
+                      <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
                     </div>
                   </div>
                   <ChevronDown className="ml-auto h-4 w-4 hidden group-data-[state=expanded]:block" />
@@ -112,9 +113,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <DropdownMenuContent className="w-56 mb-2 ml-2" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">{userProfile?.displayName}</p>
+                  <p className="text-sm font-medium leading-none">{user?.displayName}</p>
                   <p className="text-xs leading-none text-muted-foreground">
-                    {userProfile?.email}
+                    {user?.email}
                   </p>
                 </div>
               </DropdownMenuLabel>

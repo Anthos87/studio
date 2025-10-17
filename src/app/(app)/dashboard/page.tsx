@@ -1,12 +1,12 @@
 'use client';
 
-import { useAuth } from '@/contexts/auth-provider';
+import { useUser } from '@/firebase';
 import { MotivationalQuote } from '@/components/dashboard/motivational-quote';
 import { TaskList } from '@/components/dashboard/task-list';
 import { SuggestedResources } from '@/components/dashboard/suggested-resources';
 
 export default function DashboardPage() {
-  const { userProfile } = useAuth();
+  const { user } = useUser();
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -19,7 +19,7 @@ export default function DashboardPage() {
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="text-3xl font-bold font-headline tracking-tight">
-          {getGreeting()}, {userProfile?.displayName?.split(' ')[0] || 'Intern'}!
+          {getGreeting()}, {user?.displayName?.split(' ')[0] || 'Intern'}!
         </h2>
         <p className="text-muted-foreground">
           Here&apos;s your overview for today.

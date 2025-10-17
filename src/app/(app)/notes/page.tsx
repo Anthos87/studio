@@ -37,8 +37,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { db } from '@/lib/firebase';
-import { useAuth } from '@/contexts/auth-provider';
+import { useFirestore, useUser } from '@/firebase';
 import type { Note } from '@/lib/types';
 import { NoteCard } from '@/components/notes/note-card';
 
@@ -51,8 +50,9 @@ export default function NotesPage() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const { user } = useAuth();
+  const { user } = useUser();
   const { toast } = useToast();
+  const firestore = useFirestore();
 
   const form = useForm<z.infer<typeof noteSchema>>({
     resolver: zodResolver(noteSchema),
@@ -66,7 +66,7 @@ export default function NotesPage() {
     if (!user) return;
     setLoading(true);
     const q = query(
-      collection(db, 'notes'),
+      collection(firestore, 'notes'),
       where('userId', '==', user.uid),
       orderBy('createdAt', 'desc')
     );
@@ -80,7 +80,7 @@ export default function NotesPage() {
       setLoading(false);
     });
     return unsubscribe;
-  }, [user, toast]);
+  }, [user, toast, firestore]);
 
   useEffect(() => {
     const unsubscribe = fetchNotes();
@@ -89,7 +89,7 @@ export default function NotesPage() {
 
   const handleDelete = async (id: string) => {
     try {
-      await deleteDoc(doc(db, 'notes', id));
+      await deleteDoc(doc(firestore, 'notes', id));
       toast({ title: 'Note deleted' });
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error deleting note' });
@@ -100,7 +100,7 @@ export default function NotesPage() {
     if (!user) return;
     setIsSaving(true);
     try {
-      await addDoc(collection(db, 'notes'), {
+      await addDoc(collection(firestore, 'notes'), {
         ...values,
         userId: user.uid,
         createdAt: serverTimestamp(),

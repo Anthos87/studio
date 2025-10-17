@@ -28,8 +28,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { db } from '@/lib/firebase';
-import { useAuth } from '@/contexts/auth-provider';
+import { useFirestore, useUser } from '@/firebase';
 import { generateTaskDescriptions } from '@/ai/flows/generate-task-descriptions';
 
 const taskSchema = z.object({
@@ -42,8 +41,9 @@ export function AddTaskDialog({ onTaskAdded }: { onTaskAdded: () => void }) {
   const [open, setOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
-  const { user } = useAuth();
+  const { user } = useUser();
   const { toast } = useToast();
+  const firestore = useFirestore();
 
   const form = useForm<z.infer<typeof taskSchema>>({
     resolver: zodResolver(taskSchema),
@@ -99,7 +99,7 @@ export function AddTaskDialog({ onTaskAdded }: { onTaskAdded: () => void }) {
 
     setIsSaving(true);
     try {
-      await addDoc(collection(db, 'tasks'), {
+      await addDoc(collection(firestore, 'tasks'), {
         ...values,
         userId: user.uid,
         status: 'todo',

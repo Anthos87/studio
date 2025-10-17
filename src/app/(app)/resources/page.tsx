@@ -5,7 +5,7 @@ import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 
 import { ResourceCard } from '@/components/resources/resource-card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { db } from '@/lib/firebase';
+import { useFirestore } from '@/firebase';
 import type { Resource } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { placeholderResources } from '@/lib/placeholder-data';
@@ -17,9 +17,10 @@ export default function ResourcesPage() {
   const [resources, setResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const firestore = useFirestore();
 
   useEffect(() => {
-    const q = query(collection(db, 'resources'), orderBy('createdAt', 'desc'));
+    const q = query(collection(firestore, 'resources'), orderBy('createdAt', 'desc'));
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const resourcesData: Resource[] = [];
       querySnapshot.forEach((doc) => {
@@ -38,11 +39,11 @@ export default function ResourcesPage() {
     });
 
     return () => unsubscribe();
-  }, [toast]);
+  }, [toast, firestore]);
   
   const seedData = async () => {
     try {
-        const resourcesCollection = collection(db, 'resources');
+        const resourcesCollection = collection(firestore, 'resources');
         for (const resource of placeholderResources) {
             await addDoc(resourcesCollection, {
                 ...resource,
