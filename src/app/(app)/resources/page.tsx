@@ -1,16 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
 
 import { ResourceCard } from '@/components/resources/resource-card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useFirestore } from '@/firebase';
+import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import type { Resource } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { placeholderResources } from '@/lib/placeholder-data';
 import { Button } from '@/components/ui/button';
-import { addDoc, serverTimestamp } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 
 export default function ResourcesPage() {
@@ -20,7 +20,8 @@ export default function ResourcesPage() {
   const firestore = useFirestore();
 
   useEffect(() => {
-    const q = query(collection(firestore, 'resources'), orderBy('createdAt', 'desc'));
+    const resourcesCollection = collection(firestore, 'resources');
+    const q = query(resourcesCollection, orderBy('createdAt', 'desc'));
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const resourcesData: Resource[] = [];
       querySnapshot.forEach((doc) => {
@@ -29,39 +30,30 @@ export default function ResourcesPage() {
       setResources(resourcesData);
       setLoading(false);
     }, (error) => {
-      console.error("Error fetching resources: ", error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not fetch resources.',
+      const contextualError = new FirestorePermissionError({
+        operation: 'list',
+        path: resourcesCollection.path,
       });
+      errorEmitter.emit('permission-error', contextualError);
       setLoading(false);
     });
 
     return () => unsubscribe();
-  }, [toast, firestore]);
+  }, [firestore]);
   
   const seedData = async () => {
-    try {
-        const resourcesCollection = collection(firestore, 'resources');
-        for (const resource of placeholderResources) {
-            await addDoc(resourcesCollection, {
-                ...resource,
-                createdAt: serverTimestamp(),
-            });
-        }
-        toast({
-            title: 'Success',
-            description: 'Placeholder resources have been added.',
-        });
-    } catch (error) {
-        console.error('Error seeding data:', error);
-        toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: 'Could not add placeholder resources.',
-        });
+    const resourcesCollection = collection(firestore, 'resources');
+    for (const resource of placeholderResources) {
+      const newResource = {
+        ...resource,
+        createdAt: serverTimestamp(),
+      };
+      addDocumentNonBlocking(resourcesCollection, newResource);
     }
+    toast({
+        title: 'Success',
+        description: 'Placeholder resources are being added.',
+    });
   };
 
 

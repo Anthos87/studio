@@ -37,9 +37,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import type { Note } from '@/lib/types';
 import { NoteCard } from '@/components/notes/note-card';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const noteSchema = z.object({
   content: z.string().min(1, { message: 'Note cannot be empty.' }),
@@ -65,9 +66,9 @@ export default function NotesPage() {
   const fetchNotes = useCallback(() => {
     if (!user) return;
     setLoading(true);
+    const notesCollection = collection(firestore, `users/${user.uid}/notes`);
     const q = query(
-      collection(firestore, 'notes'),
-      where('userId', '==', user.uid),
+      notesCollection,
       orderBy('createdAt', 'desc')
     );
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -75,12 +76,15 @@ export default function NotesPage() {
       setNotes(notesData);
       setLoading(false);
     }, (error) => {
-      console.error(error);
-      toast({ variant: 'destructive', title: 'Error fetching notes' });
+       const contextualError = new FirestorePermissionError({
+        operation: 'list',
+        path: notesCollection.path,
+      });
+      errorEmitter.emit('permission-error', contextualError);
       setLoading(false);
     });
     return unsubscribe;
-  }, [user, toast, firestore]);
+  }, [user, firestore]);
 
   useEffect(() => {
     const unsubscribe = fetchNotes();
@@ -88,30 +92,29 @@ export default function NotesPage() {
   }, [fetchNotes]);
 
   const handleDelete = async (id: string) => {
-    try {
-      await deleteDoc(doc(firestore, 'notes', id));
-      toast({ title: 'Note deleted' });
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Error deleting note' });
-    }
+     if (!user) return;
+    const noteRef = doc(firestore, `users/${user.uid}/notes`, id);
+    deleteDocumentNonBlocking(noteRef);
+    toast({ title: 'Note deleted' });
   };
 
   const onSubmit = async (values: z.infer<typeof noteSchema>) => {
     if (!user) return;
     setIsSaving(true);
-    try {
-      await addDoc(collection(firestore, 'notes'), {
-        ...values,
-        userId: user.uid,
-        createdAt: serverTimestamp(),
-      });
-      toast({ title: 'Note saved successfully!' });
-      form.reset();
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Failed to save note' });
-    } finally {
-      setIsSaving(false);
-    }
+    
+    const newNote = {
+      ...values,
+      userId: user.uid,
+      createdAt: serverTimestamp(),
+    };
+    
+    const notesCollection = collection(firestore, `users/${user.uid}/notes`);
+    
+    addDocumentNonBlocking(notesCollection, newNote);
+    
+    toast({ title: 'Note saved successfully!' });
+    form.reset();
+    setIsSaving(false);
   };
 
   return (

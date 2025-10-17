@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { collection, query, where, onSnapshot, doc, updateDoc, deleteDoc, orderBy } from 'firebase/firestore';
-import { Check, GripVertical, Trash2 } from 'lucide-react';
+import { collection, query, onSnapshot, doc, orderBy } from 'firebase/firestore';
+import { Trash2 } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -11,13 +11,14 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import type { Task } from '@/lib/types';
 import { AddTaskDialog } from './add-task-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '../ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export function TaskList() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -30,9 +31,9 @@ export function TaskList() {
     if (!user) return;
 
     setLoading(true);
+    const tasksCollection = collection(firestore, `users/${user.uid}/tasks`);
     const q = query(
-      collection(firestore, 'tasks'),
-      where('userId', '==', user.uid),
+      tasksCollection,
       orderBy('createdAt', 'desc')
     );
 
@@ -44,17 +45,16 @@ export function TaskList() {
       setTasks(tasksData);
       setLoading(false);
     }, (error) => {
-      console.error("Error fetching tasks: ", error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not fetch tasks.',
+      const contextualError = new FirestorePermissionError({
+        operation: 'list',
+        path: tasksCollection.path,
       });
+      errorEmitter.emit('permission-error', contextualError);
       setLoading(false);
     });
 
     return unsubscribe;
-  }, [user, toast, firestore]);
+  }, [user, firestore]);
 
   useEffect(() => {
     const unsubscribe = fetchTasks();
@@ -62,34 +62,20 @@ export function TaskList() {
   }, [fetchTasks]);
 
   const handleTaskStatusChange = async (task: Task) => {
+    if (!user) return;
     const newStatus = task.status === 'done' ? 'todo' : 'done';
-    const taskRef = doc(firestore, 'tasks', task.id);
-    try {
-      await updateDoc(taskRef, { status: newStatus });
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not update task status.',
-      });
-    }
+    const taskRef = doc(firestore, `users/${user.uid}/tasks`, task.id);
+    updateDocumentNonBlocking(taskRef, { status: newStatus });
   };
 
   const handleDeleteTask = async (taskId: string) => {
-    const taskRef = doc(firestore, 'tasks', taskId);
-    try {
-      await deleteDoc(taskRef);
-      toast({
+    if (!user) return;
+    const taskRef = doc(firestore, `users/${user.uid}/tasks`, taskId);
+    deleteDocumentNonBlocking(taskRef);
+    toast({
         title: 'Task Deleted',
         description: 'The task has been removed from your list.',
-      });
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not delete the task.',
-      });
-    }
+    });
   };
 
   return (

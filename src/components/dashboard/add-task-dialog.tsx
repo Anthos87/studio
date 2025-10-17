@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, serverTimestamp } from 'firebase/firestore';
 import { LoaderCircle, Plus, Sparkles } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser } from '@/firebase';
 import { generateTaskDescriptions } from '@/ai/flows/generate-task-descriptions';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const taskSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters.' }),
@@ -98,29 +99,25 @@ export function AddTaskDialog({ onTaskAdded }: { onTaskAdded: () => void }) {
     }
 
     setIsSaving(true);
-    try {
-      await addDoc(collection(firestore, 'tasks'), {
-        ...values,
-        userId: user.uid,
-        status: 'todo',
-        createdAt: serverTimestamp(),
-      });
-      toast({
-        title: 'Task Added',
-        description: `"${values.title}" has been added to your list.`,
-      });
-      form.reset();
-      onTaskAdded();
-      setOpen(false);
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Failed to add task. Please try again.',
-      });
-    } finally {
-      setIsSaving(false);
-    }
+
+    const newTask = {
+      ...values,
+      userId: user.uid,
+      status: 'todo',
+      createdAt: serverTimestamp(),
+    };
+    
+    const tasksCollection = collection(firestore, `users/${user.uid}/tasks`);
+    addDocumentNonBlocking(tasksCollection, newTask);
+
+    toast({
+      title: 'Task Added',
+      description: `"${values.title}" has been added to your list.`,
+    });
+    form.reset();
+    onTaskAdded();
+    setOpen(false);
+    setIsSaving(false);
   };
 
   return (
