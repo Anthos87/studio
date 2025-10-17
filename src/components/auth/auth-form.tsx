@@ -127,10 +127,10 @@ export function AuthForm({ variant }: AuthFormProps) {
   const isLogin = variant === 'login';
 
   return (
-    <Card className="shadow-2xl backdrop-blur-sm bg-card/80">
+    <Card>
       <CardHeader className="text-center">
         <div className="flex justify-center mb-4">
-          <Logo className="h-16 w-16 text-primary" />
+          <Logo className="h-10 w-10 text-primary" />
         </div>
         <CardTitle className="font-headline text-3xl">{isLogin ? 'Welcome Back' : 'Create an Account'}</CardTitle>
         <CardDescription>
