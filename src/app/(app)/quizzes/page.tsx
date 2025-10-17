@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { collection, onSnapshot, query } from 'firebase/firestore';
+import { collection, onSnapshot, query, addDoc, serverTimestamp } from 'firebase/firestore';
 import { BrainCircuit, LoaderCircle } from 'lucide-react';
 import Link from 'next/link';
 
@@ -11,11 +11,16 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Quiz } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
+import { placeholderQuizzes } from '@/lib/placeholder-data';
+import { useToast } from '@/hooks/use-toast';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+
 
 export default function QuizzesPage() {
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [loading, setLoading] = useState(true);
   const firestore = useFirestore();
+  const { toast } = useToast();
 
   const fetchQuizzes = useCallback(() => {
     setLoading(true);
@@ -40,6 +45,17 @@ export default function QuizzesPage() {
     const unsubscribe = fetchQuizzes();
     return () => unsubscribe?.();
   }, [fetchQuizzes]);
+  
+  const seedData = async () => {
+    const quizzesCollection = collection(firestore, 'quizzes');
+    for (const quiz of placeholderQuizzes) {
+      addDocumentNonBlocking(quizzesCollection, quiz);
+    }
+    toast({
+        title: 'Success',
+        description: 'Placeholder quizzes are being added.',
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -52,11 +68,14 @@ export default function QuizzesPage() {
             Test your skills and solidify your learning.
           </p>
         </div>
+         {quizzes.length === 0 && !loading && (
+            <Button onClick={seedData}>Seed Placeholder Quizzes</Button>
+          )}
       </div>
 
       {loading ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, i) => (
+          {Array.from({ length: 2 }).map((_, i) => (
             <Skeleton key={i} className="h-48 w-full" />
           ))}
         </div>
@@ -84,7 +103,7 @@ export default function QuizzesPage() {
       ) : (
         <div className="text-center py-16 border-2 border-dashed rounded-lg">
           <h3 className="text-xl font-semibold">No Quizzes Found</h3>
-          <p className="text-muted-foreground mt-2">Check back later for new quizzes.</p>
+          <p className="text-muted-foreground mt-2">Click the button above to add some placeholder quizzes.</p>
         </div>
       )}
     </div>

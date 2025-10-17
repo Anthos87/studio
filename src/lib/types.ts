@@ -57,4 +57,7 @@ export type QuizResult = {
   quizId: string;
   score: number;
   completedAt: Timestamp;
+  answers: (number | null)[];
+  totalQuestions: number;
+  correctAnswers: number;
 };
