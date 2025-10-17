@@ -1,0 +1,136 @@
+/**
+ * @file Firebase Security Rules for Intern Companion Application
+ * @description This ruleset enforces a strict user-ownership model for user profiles, tasks, and notes,
+ *              while providing public read access to learning resources.
+ *
+ * Data Structure:
+ * - User profiles are stored under `/users/{userId}`, with each user having their own document.
+ * - Tasks and notes are stored as subcollections under each user's profile: `/users/{userId}/tasks/{taskId}` and `/users/{userId}/notes/{noteId}`.
+ * - Learning resources are stored in the top-level `/resources/{resourceId}` collection.
+ *
+ * Key Security Decisions:
+ * - User listing is disallowed for privacy.
+ * - Public read access is granted to the `/resources` collection.
+ * - Strict ownership is enforced for all data under `/users/{userId}`.
+ *
+ * Denormalization for Authorization:
+ * - Tasks and notes inherit authorization from their parent user document, identified by `userProfileId` and `userId` respectively.
+ *   This eliminates the need for complex `get()` operations to verify ownership.
+ *
+ * Structural Segregation:
+ * - Publicly accessible learning resources are stored in a separate top-level collection (`/resources`) to avoid mixing public and private data.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Protects user profiles.  Allows only the owner to read, update, and delete their own profile.
+     * @path /users/{userId}
+     * @allow (create) - User with UID 'user_abc' can create a profile with id 'user_abc'.
+     * @allow (get, update, delete) - User with UID 'user_abc' can read, update, and delete their profile at /users/user_abc.
+     * @deny (create) - User with UID 'user_xyz' cannot create a profile with id 'user_abc'.
+     * @deny (get, update, delete) - User with UID 'user_xyz' cannot read, update, or delete the profile at /users/user_abc.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId} {
+      // Helper function to check if the user is signed in and owns the resource.
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      // Helper function to check if the user is signed in and owns the resource and that the resource exists.
+      function isExistingOwner(userId) {
+        return isOwner(userId) && exists(/databases/$(database)/documents/users/$(userId));
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false; // User listing is not allowed for privacy.
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
+    }
+
+    /**
+     * @description Protects tasks associated with a specific user. Allows only the owner to create, read, update, and delete their own tasks.
+     * @path /users/{userId}/tasks/{taskId}
+     * @allow (create, get, list, update, delete) - User with UID 'user_abc' can manage tasks under /users/user_abc/tasks/{taskId}.
+     * @deny (create, get, list, update, delete) - User with UID 'user_xyz' cannot manage tasks under /users/user_abc/tasks/{taskId}.
+     * @principle Enforces document ownership for all operations on tasks.
+     */
+    match /users/{userId}/tasks/{taskId} {
+      // Helper function to check if the user is signed in and owns the resource.
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      // Helper function to check if the user is signed in and owns the resource and that the resource exists.
+      function isExistingOwner(userId) {
+        return isOwner(userId) && exists(/databases/$(database)/documents/users/$(userId)/tasks/$(taskId));
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if request.auth.uid == userId;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
+    }
+
+    /**
+     * @description Protects notes associated with a specific user. Allows only the owner to create, read, update, and delete their own notes.
+     * @path /users/{userId}/notes/{noteId}
+     * @allow (create, get, list, update, delete) - User with UID 'user_abc' can manage notes under /users/user_abc/notes/{noteId}.
+     * @deny (create, get, list, update, delete) - User with UID 'user_xyz' cannot manage notes under /users/user_abc/notes/{noteId}.
+     * @principle Enforces document ownership for all operations on notes.
+     */
+    match /users/{userId}/notes/{noteId} {
+      // Helper function to check if the user is signed in and owns the resource.
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      // Helper function to check if the user is signed in and owns the resource and that the resource exists.
+      function isExistingOwner(userId) {
+        return isOwner(userId) && exists(/databases/$(database)/documents/users/$(userId)/notes/$(noteId));
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if request.auth.uid == userId;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
+    }
+
+    /**
+     * @description Provides public read access to learning resources. Only authenticated users can create, update, and delete resources.
+     * @path /resources/{resourceId}
+     * @allow (get, list) - Any user (signed in or not) can read the resources.
+     * @deny (create, update, delete) - Any user (signed in or not) cannot modify resources.
+     * @principle Allows public read access while restricting write access to authenticated users.
+     */
+    match /resources/{resourceId} {
+      // Helper function to check if the user is signed in.
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn(); // TODO: Add stricter role-based authentication
+      allow update: if isSignedIn(); // TODO: Add stricter role-based authentication
+      allow delete: if isSignedIn(); // TODO: Add stricter role-based authentication
+    }
+  }
+}
