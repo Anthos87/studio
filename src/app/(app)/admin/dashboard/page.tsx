@@ -83,7 +83,7 @@ export default function AdminDashboardPage() {
             <CardTitle>Average Score</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-4xl font-bold">{loading ? <Skeleton className="h-10 w-24" /> : `${stats.average}%`}</p>
+            <div className="text-4xl font-bold">{loading ? <Skeleton className="h-10 w-24" /> : `${stats.average}%`}</div>
           </CardContent>
         </Card>
         <Card>
@@ -91,7 +91,7 @@ export default function AdminDashboardPage() {
             <CardTitle>Highest Score</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-4xl font-bold">{loading ? <Skeleton className="h-10 w-24" /> : `${stats.highest}%`}</p>
+            <div className="text-4xl font-bold">{loading ? <Skeleton className="h-10 w-24" /> : `${stats.highest}%`}</div>
           </CardContent>
         </Card>
         <Card>
@@ -99,7 +99,7 @@ export default function AdminDashboardPage() {
             <CardTitle>Lowest Score</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-4xl font-bold">{loading ? <Skeleton className="h-10 w-24" /> : `${stats.lowest}%`}</p>
+            <div className="text-4xl font-bold">{loading ? <Skeleton className="h-10 w-24" /> : `${stats.lowest}%`}</div>
           </CardContent>
         </Card>
       </div>
