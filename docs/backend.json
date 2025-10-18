@@ -23,12 +23,16 @@
             "type": "string",
             "format": "uri",
             "description": "URL of the user's profile picture."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "intern"],
+          "description": "The user's role within the application."
         }
       },
       "required": [
         "uid",
-        "email",
-        "displayName"
+        "email"
       ]
     },
     "Task": {
@@ -121,6 +125,13 @@
     "providers": [
       "password",
       "google.com"
+    ],
+    "customClaims": [
+      {
+        "name": "admin",
+        "type": "boolean",
+        "description": "Grants administrative privileges across the application."
+      }
     ]
   },
   "firestore": {

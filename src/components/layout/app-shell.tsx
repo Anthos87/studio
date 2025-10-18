@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { signOut } from 'firebase/auth';
+import { signOut, getIdTokenResult } from 'firebase/auth';
 import {
   LayoutDashboard,
   LogOut,
@@ -33,6 +33,7 @@ import { useUser, useAuth } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
+import { useEffect, useState } from 'react';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -51,8 +52,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
   const router = useRouter();
   const { toast } = useToast();
+  const [isAdmin, setIsAdmin] = useState(false);
 
-  const isAdmin = user?.displayName === 'admin';
+   useEffect(() => {
+    const checkAdmin = async () => {
+      if (user) {
+        const token = await getIdTokenResult(user);
+        setIsAdmin(!!token.claims.admin);
+      }
+    };
+    checkAdmin();
+  }, [user]);
 
   const handleSignOut = async () => {
     try {

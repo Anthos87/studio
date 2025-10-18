@@ -83,13 +83,15 @@ export function AuthForm({ variant }: AuthFormProps) {
 
   const createUserProfileDocument = (userCredential: UserCredential, displayName?: string | null) => {
     const user = userCredential.user;
-    const userProfile: Omit<UserProfile, 'role'> = {
+    // Do not set role here, it will be handled by the backend function.
+    const userProfile: UserProfile = {
       uid: user.uid,
       email: user.email,
       displayName: displayName || user.displayName,
       photoURL: user.photoURL,
     };
     const userRef = doc(firestore, 'users', user.uid);
+    // Use merge:true to avoid overwriting the role field set by the function
     setDocumentNonBlocking(userRef, userProfile, { merge: true });
   };
 
@@ -98,19 +100,16 @@ export function AuthForm({ variant }: AuthFormProps) {
     setIsLoading(true);
     try {
       if (variant === 'signup') {
-        const isSigningUpAsAdmin = values.email === 'admin@admin.com';
-        const displayName = isSigningUpAsAdmin ? 'admin' : values.displayName;
-
         const userCredential = await createUserWithEmailAndPassword(
           auth,
           values.email,
           values.password
         );
-        if (userCredential.user && displayName) {
-          await updateProfile(userCredential.user, { displayName: displayName });
+        if (userCredential.user && values.displayName) {
+          await updateProfile(userCredential.user, { displayName: values.displayName });
         }
         
-        createUserProfileDocument(userCredential, displayName);
+        createUserProfileDocument(userCredential, values.displayName);
 
       } else {
         await signInWithEmailAndPassword(auth, values.email, values.password);
@@ -270,5 +269,3 @@ export function AuthForm({ variant }: AuthFormProps) {
     </Card>
   );
 }
-
-    

@@ -1,14 +1,11 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter }from 'next/navigation';
-import { useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser } from '@/firebase';
 import { LoadingScreen } from '@/components/shared/loading-screen';
-import { AppShell } from '@/components/layout/app-shell';
-import { doc } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
-import type { UserProfile } from '@/lib/types';
 import { AdminShell } from '@/components/layout/admin-shell';
+import { getIdTokenResult } from 'firebase/auth';
 
 export default function AdminLayout({
   children,
@@ -16,29 +13,37 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const { user, isUserLoading } = useUser();
-  const firestore = useFirestore();
   const router = useRouter();
-
-  const userProfileRef = useMemoFirebase(() => {
-    if (!user) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [user, firestore]);
-
-  const { data: userProfile, isLoading: isProfileLoading } =
-    useDoc<UserProfile>(userProfileRef);
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (!isUserLoading && !isProfileLoading) {
-      if (!user) {
+    const checkAdminStatus = async () => {
+      if (user) {
+        try {
+          const idTokenResult = await getIdTokenResult(user, true); // Force refresh
+          const isAdminClaim = !!idTokenResult.claims.admin;
+          setIsAdmin(isAdminClaim);
+          if (!isAdminClaim) {
+            router.replace('/dashboard');
+          }
+        } catch (error) {
+          console.error("Error fetching user claims:", error);
+          setIsAdmin(false);
+          router.replace('/dashboard');
+        }
+      } else if (!isUserLoading) {
         router.replace('/login');
-      } else if (user?.displayName !== 'admin') {
-        router.replace('/dashboard');
       }
-    }
-  }, [user, isUserLoading, isProfileLoading, router]);
+    };
+    checkAdminStatus();
+  }, [user, isUserLoading, router]);
 
-  if (isUserLoading || isProfileLoading || user?.displayName !== 'admin') {
+  if (isUserLoading || isAdmin === null) {
     return <LoadingScreen />;
+  }
+  
+  if (!isAdmin) {
+     return <LoadingScreen />;
   }
 
   return <AdminShell>{children}</AdminShell>;
