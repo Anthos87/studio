@@ -15,6 +15,7 @@ import {
   Notebook,
   TriangleAlert,
 } from 'lucide-react';
+import { doc, getDoc } from 'firebase/firestore';
 
 import {
   SidebarProvider,
@@ -30,13 +31,14 @@ import {
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/icons/logo';
-import { useUser, useAuth } from '@/firebase';
+import { useUser, useAuth, useFirestore } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { getIdTokenResult } from 'firebase/auth';
+import type { UserProfile } from '@/lib/types';
+
 
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -61,27 +63,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user } = useUser();
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const [isAdmin, setIsAdmin] = useState(false);
 
    useEffect(() => {
-    const checkAdmin = async () => {
+    const checkAdminStatus = async () => {
       if (user) {
         try {
-            // Force a token refresh to get the latest custom claims.
-            const idTokenResult = await user.getIdTokenResult(true);
-            setIsAdmin(!!idTokenResult.claims.admin);
+          const userDocRef = doc(firestore, 'users', user.uid);
+          const userDocSnap = await getDoc(userDocRef);
+          if (userDocSnap.exists()) {
+            const userProfile = userDocSnap.data() as UserProfile;
+            setIsAdmin(userProfile.role === 'admin');
+          } else {
+            setIsAdmin(false);
+          }
         } catch (e) {
-            console.error("Error fetching user claims:", e);
+            console.error("Error fetching user role:", e);
             setIsAdmin(false);
         }
       } else {
         setIsAdmin(false);
       }
     };
-    checkAdmin();
-  }, [user]);
+    checkAdminStatus();
+  }, [user, firestore]);
 
   const handleSignOut = async () => {
     try {
@@ -104,6 +112,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!name) return 'U';
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
   };
+
+  const isInAdminSection = pathname.startsWith('/admin');
 
   return (
     <SidebarProvider>
@@ -190,8 +200,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <div className={cn("flex flex-col flex-1", isAdmin && pathname.startsWith('/admin') && "mt-8")}>
-            <header className={cn("sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6", isAdmin && pathname.startsWith('/admin') && 'top-8')}>
+        <div className={cn("flex flex-col flex-1", isAdmin && isInAdminSection && "mt-8")}>
+            <header className={cn("sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6", isAdmin && isInAdminSection && 'top-8')}>
             <SidebarTrigger className="md:hidden">
                 <Menu />
             </SidebarTrigger>
@@ -201,7 +211,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </header>
             <main className="flex-1 p-4 sm:p-6">{children}</main>
         </div>
-        {isAdmin && pathname.startsWith('/admin') && <AdminBanner />}
+        {isAdmin && isInAdminSection && <AdminBanner />}
       </SidebarInset>
     </SidebarProvider>
   );
