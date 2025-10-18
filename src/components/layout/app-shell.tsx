@@ -57,10 +57,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const checkAdmin = async () => {
       if (user) {
         try {
-            const token = await getIdTokenResult(user);
-            setIsAdmin(!!token.claims.admin);
+            // Force a token refresh to get the latest custom claims.
+            const idTokenResult = await getIdTokenResult(user, true);
+            setIsAdmin(!!idTokenResult.claims.admin);
         } catch (e) {
-            // This can happen if the user signs out while the check is in progress
+            console.error("Error fetching user claims:", e);
             setIsAdmin(false);
         }
       } else {
