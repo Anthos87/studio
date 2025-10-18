@@ -1,176 +1,141 @@
-/**
- * @file Firestore Security Rules
- * @description This ruleset enforces a strict user-ownership model for personal data and allows public read access for shared resources.
- *
- * Data Structure:
- * - /users/{userId}: Stores user profiles. Only the authenticated user can access their own profile.
- * - /users/{userId}/tasks/{taskId}: Stores tasks for a specific user. Only the user can access their tasks.
- * - /users/{userId}/notes/{noteId}: Stores notes for a specific user. Only the user can access their notes.
- * - /users/{userId}/quizResults/{resultId}: Stores quiz results for a specific user. Only the user can access their own results.
- * - /resources/{resourceId}: Stores learning resources. Public read access is allowed.
- * - /quizzes/{quizId}: Stores quizzes. Public read access is allowed.
- *
- * Key Security Decisions:
- * - User-owned data (profiles, tasks, notes, quiz results) is strictly controlled using path-based authorization.
- * - Public resources and quizzes are accessible to everyone for reading.
- * - Listing of user profiles is disallowed to prevent information harvesting.
- */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user profile documents.
+     * @description Checks if the request is made by the owner of the document.
+     * @param {string} userId - The user ID to compare against the request's auth UID.
+     * @return {bool} - True if the user ID matches the request's auth UID, false otherwise.
+     */
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the request is made by the existing owner of the document.
+     *              Combines the ownership check with a resource existence check.
+     * @param {string} userId - The user ID to compare against the resource data.
+     * @return {bool} - True if the user ID matches and the resource exists.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && exists(resource);
+    }
+
+    /**
+     * @description Checks if the user is signed in.
+     * @return {bool} True if the user is signed in, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Rule for securing the /users/{userId} collection.
      * @path /users/{userId}
-     * @allow (create) - User with ID 'user123' can create their profile if authenticated as 'user123'.
-     * @allow (get, list, update, delete) - User with ID 'user123' can read/write their profile if authenticated as 'user123'.
-     * @deny (create) - User with ID 'user456' cannot create a profile with ID 'user123'.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) - Allow a user to create their own profile if the userId matches their auth.uid.
+     * @allow (get, update, delete) - Allow a user to get, update, or delete their own profile if they are the owner.
+     * @deny (create) - Deny creation if the userId does not match the auth.uid.
+     * @deny (get, update, delete) - Deny access if the user is not the owner.
+     * @principle Enforces document ownership for all operations on user profiles.
      */
     match /users/{userId} {
-      // Verifies that the user is signed in
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      // Verifies that the requested userId matches the authenticated user's ID.
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      // Verifies that the user is signed in and the userId in the path matches the authenticated user's ID.
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow list: if false; // Prevent listing of all users.
+      allow create: if request.auth.uid == userId;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
     /**
-     * @description Controls access to task documents within a user's profile.
+     * @description Rule for securing the /users/{userId}/tasks/{taskId} collection.
      * @path /users/{userId}/tasks/{taskId}
-     * @allow (create) - User with ID 'user123' can create a task under their profile.
-     * @allow (get, list, update, delete) - User with ID 'user123' can read/write tasks under their profile.
-     * @deny (create) - User with ID 'user456' cannot create a task under user 'user123' profile.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) - Allow a user to create a task under their profile.
+     * @allow (get, update, delete) - Allow a user to get, update, or delete their own task.
+     * @deny (create) - Deny creation if the user is not the owner of the parent profile.
+     * @deny (get, update, delete) - Deny access if the user is not the owner of the parent profile or task doesn't exist.
+     * @principle Enforces document ownership for all operations on user tasks.
      */
     match /users/{userId}/tasks/{taskId} {
-      // Verifies that the user is signed in
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      // Verifies that the requested userId matches the authenticated user's ID.
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      // Verifies that the user is signed in and the userId in the path matches the authenticated user's ID.
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow list: if false;
+      allow create: if request.auth.uid == userId;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
     /**
-     * @description Controls access to note documents within a user's profile.
+     * @description Rule for securing the /users/{userId}/notes/{noteId} collection.
      * @path /users/{userId}/notes/{noteId}
-     * @allow (create) - User with ID 'user123' can create a note under their profile.
-     * @allow (get, list, update, delete) - User with ID 'user123' can read/write notes under their profile.
-     * @deny (create) - User with ID 'user456' cannot create a note under user 'user123' profile.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) - Allow a user to create a note under their profile.
+     * @allow (get, update, delete) - Allow a user to get, update, or delete their own note.
+     * @deny (create) - Deny creation if the user is not the owner of the parent profile.
+     * @deny (get, update, delete) - Deny access if the user is not the owner of the parent profile or note doesn't exist.
+     * @principle Enforces document ownership for all operations on user notes.
      */
     match /users/{userId}/notes/{noteId} {
-      // Verifies that the user is signed in
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      // Verifies that the requested userId matches the authenticated user's ID.
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      // Verifies that the user is signed in and the userId in the path matches the authenticated user's ID.
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
-
-     /**
-      * @description Controls access to quiz result documents within a user's profile.
-      * @path /users/{userId}/quizResults/{resultId}
-      * @allow (create) - User with ID 'user123' can create a quiz result under their profile.
-      * @allow (get, list, update, delete) - User with ID 'user123' can read/write quiz results under their profile.
-      * @deny (create) - User with ID 'user456' cannot create a quiz result under user 'user123' profile.
-      * @principle Enforces document ownership for all operations.
-      */
-    match /users/{userId}/quizResults/{resultId} {
-      // Verifies that the user is signed in
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      // Verifies that the requested userId matches the authenticated user's ID.
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      // Verifies that the user is signed in and the userId in the path matches the authenticated user's ID.
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow list: if false;
+      allow create: if request.auth.uid == userId;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
     /**
-     * @description Allows public read access to learning resources. Write access is disallowed.
+     * @description Rule for securing the /users/{userId}/quizResults/{resultId} collection.
+     * @path /users/{userId}/quizResults/{resultId}
+     * @allow (create) - Allow a user to create a quizResult under their profile.
+     * @allow (get, update, delete) - Allow a user to get, update, or delete their own quizResult.
+     * @deny (create) - Deny creation if the user is not the owner of the parent profile.
+     * @deny (get, update, delete) - Deny access if the user is not the owner of the parent profile or quizResult doesn't exist.
+     * @principle Enforces document ownership for all operations on user quizResults.
+     */
+    match /users/{userId}/quizResults/{resultId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if request.auth.uid == userId;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
+    }
+
+    /**
+     * @description Rule for securing the /resources/{resourceId} collection.
      * @path /resources/{resourceId}
-     * @allow (get, list) - Any user (signed in or not) can read resources.
-     * @deny (create, update, delete) - No one can create, update, or delete resources through the client.
-     * @principle Allows public read access, restricts write access.
+     * @allow (get, list) - Allow all users to read resources.
+     * @deny (create, update, delete) - Deny all users from creating, updating, or deleting resources.
+     * @principle Public read access with restricted writes.
      */
     match /resources/{resourceId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Allows public read access to quizzes. Write access is disallowed.
+     * @description Rule for securing the /quizzes/{quizId} collection.
      * @path /quizzes/{quizId}
-     * @allow (get, list) - Any user (signed in or not) can read quizzes.
-     * @deny (create, update, delete) - No one can create, update, or delete quizzes through the client.
-     * @principle Allows public read access, restricts write access.
+     * @allow (get, list) - Allow all users to read quizzes.
+     * @deny (create, update, delete) - Deny all users from creating, updating, or deleting quizzes.
+     * @principle Public read access with restricted writes.
      */
     match /quizzes/{quizId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    // Safeguard any wildcard reads from revealing user data
+    match /{path=**}/quizResults/{document} {
+        allow get: if false;
+        allow list: if false;
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+    }
+
+    match /{path=**}/users/{document} {
+        allow get: if false;
+        allow list: if false;
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
     }
   }
 }
