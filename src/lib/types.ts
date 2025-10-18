@@ -6,7 +6,7 @@ export type UserProfile = {
   email: string | null;
   displayName: string | null;
   photoURL: string | null;
-  role: 'intern' | 'mentor';
+  role: 'intern' | 'admin';
 };
 
 export type Task = {
@@ -61,3 +61,5 @@ export type QuizResult = {
   totalQuestions: number;
   correctAnswers: number;
 };
+
+    

@@ -11,7 +11,9 @@ import {
   signInWithPopup,
   updateProfile,
   GoogleAuthProvider,
+  UserCredential,
 } from 'firebase/auth';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import {
   LoaderCircle,
   LogIn,
@@ -43,8 +45,10 @@ import {
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { Logo } from '@/components/icons/logo';
+import type { UserProfile } from '@/lib/types';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
@@ -65,6 +69,7 @@ export function AuthForm({ variant }: AuthFormProps) {
   const router = useRouter();
   const { toast } = useToast();
   const auth = useAuth();
+  const firestore = useFirestore();
   const googleProvider = new GoogleAuthProvider();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -75,6 +80,20 @@ export function AuthForm({ variant }: AuthFormProps) {
       displayName: '',
     },
   });
+
+  const createUserProfileDocument = (userCredential: UserCredential, role: 'intern' | 'admin' = 'intern') => {
+    const user = userCredential.user;
+    const userProfile: UserProfile = {
+      uid: user.uid,
+      email: user.email,
+      displayName: user.displayName,
+      photoURL: user.photoURL,
+      role: role,
+    };
+    const userRef = doc(firestore, 'users', user.uid);
+    setDocumentNonBlocking(userRef, userProfile, { merge: true });
+  };
+
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
@@ -88,6 +107,10 @@ export function AuthForm({ variant }: AuthFormProps) {
         if (userCredential.user && values.displayName) {
           await updateProfile(userCredential.user, { displayName: values.displayName });
         }
+        
+        const role = values.email === 'admin@admin.com' ? 'admin' : 'intern';
+        createUserProfileDocument(userCredential, role);
+
       } else {
         await signInWithEmailAndPassword(auth, values.email, values.password);
       }
@@ -110,7 +133,8 @@ export function AuthForm({ variant }: AuthFormProps) {
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const userCredential = await signInWithPopup(auth, googleProvider);
+      createUserProfileDocument(userCredential);
       toast({
         title: 'Signed in with Google',
         description: "You've been successfully authenticated.",
@@ -245,3 +269,5 @@ export function AuthForm({ variant }: AuthFormProps) {
     </Card>
   );
 }
+
+    
