@@ -56,8 +56,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
    useEffect(() => {
     const checkAdmin = async () => {
       if (user) {
-        const token = await getIdTokenResult(user);
-        setIsAdmin(!!token.claims.admin);
+        try {
+            const token = await getIdTokenResult(user);
+            setIsAdmin(!!token.claims.admin);
+        } catch (e) {
+            // This can happen if the user signs out while the check is in progress
+            setIsAdmin(false);
+        }
+      } else {
+        setIsAdmin(false);
       }
     };
     checkAdmin();
