@@ -3,16 +3,14 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Users,
   BookCopy,
   GraduationCap,
-  PlusCircle,
   Home,
   Tags,
   LayoutGrid,
+  TriangleAlert,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '../ui/button';
 import { Header } from './header';
 
 const adminNavItems = [
@@ -21,6 +19,15 @@ const adminNavItems = [
   { href: '/admin/resources', icon: BookCopy, label: 'Resources' },
   { href: '/admin/categories', icon: Tags, label: 'Categories' },
 ];
+
+function AdminBanner() {
+    return (
+        <div className="sticky bottom-0 z-20 flex h-8 items-center justify-center bg-destructive/80 px-4 text-sm font-medium text-destructive-foreground">
+            <TriangleAlert className="mr-2 h-4 w-4" />
+            <p>You are in Admin Mode</p>
+        </div>
+    );
+}
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -56,6 +63,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </div>
       <div className="flex flex-col">
         <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <AdminBanner />
       </div>
     </div>
   );
