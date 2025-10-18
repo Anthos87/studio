@@ -1,35 +1,39 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
-import { collectionGroup, getDocs, query } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { collection, getDocs } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
-import { type QuizResult } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FirestorePermissionError, errorEmitter } from '@/firebase';
+import { BrainCircuit, BookCopy } from 'lucide-react';
 
 export default function AdminDashboardPage() {
-  const [results, setResults] = useState<QuizResult[]>([]);
+  const [quizCount, setQuizCount] = useState(0);
+  const [resourceCount, setResourceCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const firestore = useFirestore();
 
   useEffect(() => {
-    const fetchResults = async () => {
+    const fetchStats = async () => {
       setLoading(true);
       if (!firestore) return;
       
       try {
-        // Fetch all quiz results from the collection group
-        const resultsQuery = query(collectionGroup(firestore, 'quizResults'));
-        const resultsSnapshot = await getDocs(resultsQuery);
-        const resultsData = resultsSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as QuizResult));
+        const quizzesCollection = collection(firestore, 'quizzes');
+        const resourcesCollection = collection(firestore, 'resources');
+
+        const [quizzesSnapshot, resourcesSnapshot] = await Promise.all([
+            getDocs(quizzesCollection),
+            getDocs(resourcesCollection)
+        ]);
         
-        setResults(resultsData);
+        setQuizCount(quizzesSnapshot.size);
+        setResourceCount(resourcesSnapshot.size);
 
       } catch (error: any) {
-        // This will catch the permission error for the collection group query
         const contextualError = new FirestorePermissionError({
           operation: 'list',
-          path: 'quizResults collection group',
+          path: 'quizzes or resources',
         });
         errorEmitter.emit('permission-error', contextualError);
       } finally {
@@ -37,22 +41,9 @@ export default function AdminDashboardPage() {
       }
     };
 
-    fetchResults();
+    fetchStats();
   }, [firestore]);
 
-  const stats = useMemo(() => {
-    if (results.length === 0)
-      return { average: 0, highest: 0, lowest: 0 };
-    const scores = results.map(r => r.score);
-    const average = scores.reduce((a, b) => a + b, 0) / scores.length;
-    const highest = Math.max(...scores);
-    const lowest = Math.min(...scores);
-    return {
-      average: parseFloat(average.toFixed(1)),
-      highest: highest,
-      lowest: lowest,
-    };
-  }, [results]);
 
   return (
     <div className="space-y-6">
@@ -61,48 +52,30 @@ export default function AdminDashboardPage() {
           Admin Dashboard
         </h2>
         <p className="text-muted-foreground">
-          View quiz results across all users.
+          Overview of the application content.
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2">
         <Card>
-          <CardHeader>
-            <CardTitle>Average Score</CardTitle>
+          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Quizzes</CardTitle>
+            <BrainCircuit className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-4xl font-bold">{loading ? <Skeleton className="h-10 w-24" /> : `${stats.average}%`}</div>
+            <div className="text-4xl font-bold">{loading ? <Skeleton className="h-10 w-24" /> : quizCount}</div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader>
-            <CardTitle>Highest Score</CardTitle>
+          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Resources</CardTitle>
+            <BookCopy className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-4xl font-bold">{loading ? <Skeleton className="h-10 w-24" /> : `${stats.highest}%`}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Lowest Score</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-4xl font-bold">{loading ? <Skeleton className="h-10 w-24" /> : `${stats.lowest}%`}</div>
+            <div className="text-4xl font-bold">{loading ? <Skeleton className="h-10 w-24" /> : resourceCount}</div>
           </CardContent>
         </Card>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>All Quiz Results</CardTitle>
-        </CardHeader>
-        <CardContent>
-            <div className="text-center py-16 border-2 border-dashed rounded-lg">
-                <h3 className="text-xl font-semibold">Funzionalità Disabilitata</h3>
-                <p className="text-muted-foreground mt-2">La visualizzazione dei risultati dei singoli utenti è stata disabilitata.</p>
-            </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
