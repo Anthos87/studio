@@ -46,7 +46,7 @@ const navItems = [
 ];
 
 const adminNavItems = [
-  { href: '/admin/dashboard', icon: Shield, label: 'Admin Dashboard' }
+  { href: '/admin/dashboard', icon: Shield, label: 'Admin' }
 ]
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -102,7 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <SidebarMenuItem key={item.href}>
                  <Link href={item.href}>
                   <SidebarMenuButton
-                    isActive={pathname.startsWith(item.href)}
+                    isActive={pathname.startsWith(item.href) && item.href !== '/'}
                   >
                     <item.icon />
                     <span>{item.label}</span>

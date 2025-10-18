@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter }from 'next/navigation';
 import { useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { LoadingScreen } from '@/components/shared/loading-screen';
 import { AppShell } from '@/components/layout/app-shell';
 import { doc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { UserProfile } from '@/lib/types';
+import { AdminShell } from '@/components/layout/admin-shell';
 
 export default function AdminLayout({
   children,
@@ -40,5 +41,5 @@ export default function AdminLayout({
     return <LoadingScreen />;
   }
 
-  return <>{children}</>;
+  return <AdminShell>{children}</AdminShell>;
 }
