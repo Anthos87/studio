@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { collectionGroup, getDocs, query, doc, getDoc } from 'firebase/firestore';
-import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { type QuizResult, type UserProfile } from '@/lib/types';
 import {
   Table,
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { FirestorePermissionError, errorEmitter } from '@/firebase';
 
 type EnrichedQuizResult = QuizResult & { user?: UserProfile };
 
@@ -24,31 +25,37 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     const fetchResults = async () => {
       setLoading(true);
+      if (!firestore) return;
+      
       try {
         // Step 1: Fetch all quiz results from the collection group
         const resultsQuery = query(collectionGroup(firestore, 'quizResults'));
         const resultsSnapshot = await getDocs(resultsQuery);
-        const resultsData = resultsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as QuizResult));
+        const resultsData = resultsSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as QuizResult));
 
-        // Step 2: Fetch user profiles for each result
-        const enrichedResults = await Promise.all(
-          resultsData.map(async (result) => {
-            let userProfile: UserProfile | undefined = undefined;
-            if (result.userId) {
-              try {
-                const userDocRef = doc(firestore, 'users', result.userId);
+        // Step 2: Create a unique set of user IDs
+        const userIds = [...new Set(resultsData.map(result => result.userId))];
+
+        // Step 3: Fetch all required user profiles in a single batch of reads
+        const userProfiles = new Map<string, UserProfile>();
+        await Promise.all(userIds.map(async (userId) => {
+            if (!userId) return;
+            try {
+                const userDocRef = doc(firestore, 'users', userId);
                 const userDocSnap = await getDoc(userDocRef);
                 if (userDocSnap.exists()) {
-                  userProfile = { uid: userDocSnap.id, ...userDocSnap.data() } as UserProfile;
+                    userProfiles.set(userId, { uid: userDocSnap.id, ...userDocSnap.data() } as UserProfile);
                 }
-              } catch (userError) {
-                  // This is a nested error, we won't throw it to break the whole page
-                  console.error(`Failed to fetch user profile for ${result.userId}`, userError);
-              }
+            } catch (userError) {
+                console.error(`Failed to fetch user profile for ${userId}`, userError);
             }
-            return { ...result, user: userProfile };
-          })
-        );
+        }));
+
+        // Step 4: Enrich the results with the fetched user profiles
+        const enrichedResults = resultsData.map(result => ({
+          ...result,
+          user: userProfiles.get(result.userId),
+        }));
         
         setResults(enrichedResults);
 
@@ -151,7 +158,7 @@ export default function AdminDashboardPage() {
                     <TableCell>{result.quizId}</TableCell>
                     <TableCell>{result.score.toFixed(0)}%</TableCell>
                     <TableCell>
-                      {result.completedAt.toDate().toLocaleDateString()}
+                      {result.completedAt?.toDate ? result.completedAt.toDate().toLocaleDateString() : 'Invalid Date'}
                     </TableCell>
                   </TableRow>
                 ))

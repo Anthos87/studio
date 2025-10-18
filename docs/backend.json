@@ -6,9 +6,9 @@
       "type": "object",
       "description": "Represents a user profile within the Intern Companion application.",
       "properties": {
-        "id": {
+        "uid": {
           "type": "string",
-          "description": "Unique identifier for the user profile."
+          "description": "Unique identifier for the user profile, same as Firebase Auth UID."
         },
         "email": {
           "type": "string",
@@ -19,17 +19,22 @@
           "type": "string",
           "description": "User's display name."
         },
-        "creationDate": {
-          "type": "string",
-          "description": "Date and time the user profile was created.",
-          "format": "date-time"
+        "photoURL": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of the user's profile picture."
+        },
+        "role": {
+            "type": "string",
+            "description": "The role of the user.",
+            "enum": ["intern", "admin"]
         }
       },
       "required": [
-        "id",
+        "uid",
         "email",
         "displayName",
-        "creationDate"
+        "role"
       ]
     },
     "Task": {
@@ -38,41 +43,14 @@
       "type": "object",
       "description": "Represents a task assigned to an intern.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the task."
-        },
-        "userProfileId": {
-          "type": "string",
-          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N Task).",
-          "format": "uuid"
-        },
-        "title": {
-          "type": "string",
-          "description": "Title of the task."
-        },
-        "description": {
-          "type": "string",
-          "description": "Detailed description of the task."
-        },
-        "dueDate": {
-          "type": "string",
-          "description": "Date the task is due.",
-          "format": "date-time"
-        },
-        "status": {
-          "type": "string",
-          "description": "Current status of the task (e.g., 'To Do', 'In Progress', 'Completed')."
-        }
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "userProfileId",
-        "title",
-        "description",
-        "dueDate",
-        "status"
-      ]
+      "required": [ "id", "userId", "title", "description", "status", "createdAt"]
     },
     "Resource": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -80,35 +58,14 @@
       "type": "object",
       "description": "Represents a learning resource available to interns.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the resource."
-        },
-        "title": {
-          "type": "string",
-          "description": "Title of the resource."
-        },
-        "type": {
-          "type": "string",
-          "description": "Type of the resource (e.g., 'link', 'video', 'document', 'article')."
-        },
-        "url": {
-          "type": "string",
-          "description": "URL or location of the resource.",
-          "format": "uri"
-        },
-        "description": {
-          "type": "string",
-          "description": "Description of the Resource."
-        }
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string", "enum": ["link", "video", "document", "article"] },
+        "topic": { "type": "string" },
+        "url": { "type": "string", "format": "uri" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "title",
-        "type",
-        "url",
-        "description"
-      ]
+      "required": ["id", "title", "type", "topic", "url", "createdAt"]
     },
     "Note": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -116,30 +73,13 @@
       "type": "object",
       "description": "Represents a personal note or feedback entry from an intern.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the note."
-        },
-        "userProfileId": {
-          "type": "string",
-          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N Note)."
-        },
-        "date": {
-          "type": "string",
-          "description": "Date of the note entry.",
-          "format": "date-time"
-        },
-        "content": {
-          "type": "string",
-          "description": "The actual text content of the note."
-        }
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "content": { "type": "string" },
+        "mood": { "type": "string" }
       },
-      "required": [
-        "id",
-        "userProfileId",
-        "date",
-        "content"
-      ]
+      "required": ["id", "userId", "createdAt", "content", "mood"]
     },
     "Quiz": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -147,36 +87,17 @@
       "type": "object",
       "description": "Represents a quiz with multiple choice questions.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the quiz."
-        },
-        "title": {
-          "type": "string",
-          "description": "Title of the quiz."
-        },
-        "technology": {
-          "type": "string",
-          "description": "The technology the quiz is about."
-        },
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "technology": { "type": "string" },
         "questions": {
           "type": "array",
-          "description": "An array of questions for the quiz.",
           "items": {
             "type": "object",
             "properties": {
-              "question": {
-                "type": "string"
-              },
-              "options": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "correctAnswer": {
-                "type": "number"
-              }
+              "question": { "type": "string" },
+              "options": { "type": "array", "items": { "type": "string" } },
+              "correctAnswer": { "type": "number" }
             },
             "required": ["question", "options", "correctAnswer"]
           }
@@ -194,15 +115,18 @@
         "userId": { "type": "string" },
         "quizId": { "type": "string" },
         "score": { "type": "number" },
-        "completedAt": { "type": "string", "format": "date-time" }
+        "completedAt": { "type": "string", "format": "date-time" },
+        "answers": { "type": "array", "items": {"type": "number", "nullable": true} },
+        "totalQuestions": { "type": "number" },
+        "correctAnswers": { "type": "number" }
       },
-      "required": ["id", "userId", "quizId", "score", "completedAt"]
+      "required": ["id", "userId", "quizId", "score", "completedAt", "answers", "totalQuestions", "correctAnswers"]
     }
   },
   "auth": {
     "providers": [
       "password",
-      "anonymous"
+      "google.com"
     ]
   },
   "firestore": {
@@ -211,84 +135,40 @@
         "path": "/users/{userId}",
         "definition": {
           "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores user profile data. Uses path-based ownership for private user data.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/UserProfile" },
+          "description": "Stores all user profile data. Admins can read all profiles, users can only read their own."
         }
       },
       {
         "path": "/users/{userId}/tasks/{taskId}",
         "definition": {
           "entityName": "Task",
-          "schema": {
-            "$ref": "#/backend/entities/Task"
-          },
-          "description": "Stores tasks associated with a specific user. Uses path-based ownership. Inherits authorization from parent user document.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "taskId",
-              "description": "The unique identifier for the task."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/Task" },
+          "description": "Tasks for a specific user. Users can only access their own tasks."
         }
       },
       {
         "path": "/users/{userId}/notes/{noteId}",
         "definition": {
           "entityName": "Note",
-          "schema": {
-            "$ref": "#/backend/entities/Note"
-          },
-          "description": "Stores notes associated with a specific user. Uses path-based ownership. Inherits authorization from parent user document.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "noteId",
-              "description": "The unique identifier for the note."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/Note" },
+          "description": "Notes for a specific user. Users can only access their own notes."
         }
       },
-      {
+       {
         "path": "/users/{userId}/quizResults/{resultId}",
         "definition": {
           "entityName": "QuizResult",
           "schema": { "$ref": "#/backend/entities/QuizResult" },
-          "description": "Stores quiz results for a specific user. Path-based ownership ensures privacy.",
-           "params": [
-            { "name": "userId", "description": "The unique identifier for the user." },
-            { "name": "resultId", "description": "The unique identifier for the quiz result." }
-          ]
+          "description": "Quiz results for a specific user. Users can only read their own results. Admins can read all results via a collection group query."
         }
       },
       {
         "path": "/resources/{resourceId}",
         "definition": {
           "entityName": "Resource",
-          "schema": {
-            "$ref": "#/backend/entities/Resource"
-          },
-          "description": "Stores learning resources available to all users.  This collection has global read access.",
-          "params": [
-            {
-              "name": "resourceId",
-              "description": "The unique identifier for the resource."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/Resource" },
+          "description": "Learning resources. Publicly readable, but only admins can create, update, or delete."
         }
       },
       {
@@ -296,13 +176,10 @@
         "definition": {
           "entityName": "Quiz",
           "schema": { "$ref": "#/backend/entities/Quiz" },
-          "description": "Stores quizzes available to all users. This collection has global read access.",
-          "params": [
-            { "name": "quizId", "description": "The unique identifier for the quiz." }
-          ]
+          "description": "Quizzes. Publicly readable, but only admins can create, update, or delete."
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to ensure Authorization Independence, DBAC, and support secure list operations (QAPs). User data is stored under `/users/{userId}`. Tasks, Notes, and QuizResults owned by users, are stored as subcollections under the user's document to leverage path-based authorization. The Resources and Quizzes are stored in top-level collections. Since all documents within a collection should have the same security posture, resources and quizzes, being globally available, reside in their own collections. This structure supports the required QAPs by ensuring that list operations for tasks, notes and quiz results are always scoped to a specific user, preventing unauthorized data access."
+    "reasoning": "The structure separates user-specific data into subcollections under a top-level `/users/{userId}` document, enabling path-based ownership rules. Global content like `/resources` and `/quizzes` are top-level collections. `quizResults` are stored under the user to enforce privacy but are queried by admins using a collection group query. This design ensures data isolation and supports secure, role-based access control."
   }
 }
