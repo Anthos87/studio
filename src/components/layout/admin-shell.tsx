@@ -14,7 +14,6 @@ import { cn } from '@/lib/utils';
 import { Header } from './header';
 
 const adminNavItems = [
-  { href: '/admin/dashboard', icon: LayoutGrid, label: 'Dashboard' },
   { href: '/admin/quizzes', icon: GraduationCap, label: 'Quizzes' },
   { href: '/admin/resources', icon: BookCopy, label: 'Resources' },
   { href: '/admin/categories', icon: Tags, label: 'Categories' },

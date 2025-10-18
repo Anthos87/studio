@@ -45,7 +45,7 @@ const navItems = [
 ];
 
 const adminNavItems = [
-  { href: '/admin/dashboard', icon: Shield, label: 'Admin' }
+  { href: '/admin/quizzes', icon: Shield, label: 'Admin' }
 ]
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -135,7 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {adminNavItems.map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <Link href={item.href}>
-                    <SidebarMenuButton isActive={pathname.startsWith(item.href)}>
+                    <SidebarMenuButton isActive={pathname.startsWith('/admin')}>
                       <item.icon />
                       <span>{item.label}</span>
                     </SidebarMenuButton>
@@ -190,7 +190,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </Sidebar>
       <SidebarInset>
          <div className="flex flex-col flex-1">
-            <header className={cn("sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6")}>
+            <header className={cn("sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6", isInAdminSection && 'bg-destructive/10')}>
             <SidebarTrigger className="md:hidden">
                 <Menu />
             </SidebarTrigger>
