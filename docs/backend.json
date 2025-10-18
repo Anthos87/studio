@@ -1,14 +1,14 @@
 {
   "entities": {
-    "UserProfile": {
+    "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "UserProfile",
+      "title": "User",
       "type": "object",
-      "description": "Represents a user profile within the Intern Companion application.",
+      "description": "Represents a user in the Intern Companion application.",
       "properties": {
-        "uid": {
+        "id": {
           "type": "string",
-          "description": "Unique identifier for the user profile, same as Firebase Auth UID."
+          "description": "Unique identifier for the user entity."
         },
         "email": {
           "type": "string",
@@ -19,20 +19,16 @@
           "type": "string",
           "description": "User's display name."
         },
-        "photoURL": {
-            "type": "string",
-            "format": "uri",
-            "description": "URL of the user's profile picture."
-        },
         "role": {
           "type": "string",
-          "enum": ["admin", "intern"],
-          "description": "The user's role within the application."
+          "description": "The role of the user (e.g., 'intern', 'mentor', 'admin')."
         }
       },
       "required": [
-        "uid",
-        "email"
+        "id",
+        "email",
+        "displayName",
+        "role"
       ]
     },
     "Task": {
@@ -41,97 +37,148 @@
       "type": "object",
       "description": "Represents a task assigned to an intern.",
       "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "status": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the task entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Task)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the task."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the task."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "Date when the task is due.",
+          "format": "date-time"
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Indicates whether the task is completed."
+        }
       },
-      "required": [ "id", "userId", "title", "description", "status", "createdAt"]
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "description",
+        "dueDate",
+        "completed"
+      ]
     },
     "Resource": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Resource",
       "type": "object",
-      "description": "Represents a learning resource available to interns.",
+      "description": "Represents a learning resource for interns.",
       "properties": {
-        "id": { "type": "string" },
-        "title": { "type": "string" },
-        "type": { "type": "string", "enum": ["link", "video", "document", "article"] },
-        "categoryId": { "type": "string" },
-        "url": { "type": "string", "format": "uri" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["id", "title", "type", "categoryId", "url", "createdAt"]
-    },
-    "Quiz": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Quiz",
-      "type": "object",
-      "description": "Represents a quiz with multiple choice questions.",
-      "properties": {
-        "id": { "type": "string" },
-        "title": { "type": "string" },
-        "technology": { "type": "string" },
-        "categoryId": { "type": "string" },
-        "questions": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "question": { "type": "string" },
-              "options": { "type": "array", "items": { "type": "string" } },
-              "correctAnswer": { "type": "number" }
-            },
-            "required": ["question", "options", "correctAnswer"]
-          }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the resource entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the resource."
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of the resource (e.g., 'link', 'video', 'document', 'article')."
+        },
+        "url": {
+          "type": "string",
+          "description": "URL of the resource.",
+          "format": "uri"
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the resource."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Resource)"
         }
       },
-      "required": ["id", "title", "technology", "categoryId", "questions"]
+      "required": [
+        "id",
+        "title",
+        "type",
+        "url",
+        "description",
+        "userId"
+      ]
     },
-    "QuizResult": {
+    "Note": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "QuizResult",
+      "title": "Note",
       "type": "object",
-      "description": "Represents the result of a quiz taken by a user.",
+      "description": "Represents a personal note or mood tracker entry for an intern.",
       "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "quizId": { "type": "string" },
-        "score": { "type": "number" },
-        "completedAt": { "type": "string", "format": "date-time" },
-        "answers": { "type": "array", "items": {"type": "number", "nullable": true} },
-        "totalQuestions": { "type": "number" },
-        "correctAnswers": { "type": "number" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the note entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Note)"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of the note entry.",
+          "format": "date-time"
+        },
+        "content": {
+          "type": "string",
+          "description": "Content of the note."
+        }
       },
-      "required": ["id", "userId", "quizId", "score", "completedAt", "answers", "totalQuestions", "correctAnswers"]
+      "required": [
+        "id",
+        "userId",
+        "date",
+        "content"
+      ]
     },
-    "Category": {
+    "AdminContent": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Category",
+      "title": "AdminContent",
       "type": "object",
-      "description": "Represents a category for organizing resources and quizzes.",
+      "description": "Represents content created and managed by admins.",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "description": { "type": "string" },
-        "type": { "type": "string", "enum": ["resource", "quiz"] }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the admin content entity."
+        },
+        "contentType": {
+          "type": "string",
+          "description": "Type of content (e.g., 'task', 'resource')."
+        },
+        "contentId": {
+          "type": "string",
+          "description": "Reference to the ID of the content (Task or Resource)."
+        },
+        "adminId": {
+          "type": "string",
+          "description": "Reference to the User who created this content."
+        }
       },
-      "required": ["id", "name", "type"]
+      "required": [
+        "id",
+        "contentType",
+        "contentId",
+        "adminId"
+      ]
     }
   },
   "auth": {
     "providers": [
       "password",
-      "google.com"
-    ],
-    "customClaims": [
-      {
-        "name": "admin",
-        "type": "boolean",
-        "description": "Grants administrative privileges across the application."
-      }
+      "anonymous"
     ]
   },
   "firestore": {
@@ -139,52 +186,96 @@
       {
         "path": "/users/{userId}",
         "definition": {
-          "entityName": "UserProfile",
-          "schema": { "$ref": "#/backend/entities/UserProfile" },
-          "description": "Stores all user profile data. Admins can read all profiles, users can only read their own."
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information.  Accessible only by the user themselves or admins. Uses userId as document ID.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
         }
       },
       {
         "path": "/users/{userId}/tasks/{taskId}",
         "definition": {
           "entityName": "Task",
-          "schema": { "$ref": "#/backend/entities/Task" },
-          "description": "Tasks for a specific user. Users can only access their own tasks."
-        }
-      },
-       {
-        "path": "/users/{userId}/quizResults/{resultId}",
-        "definition": {
-          "entityName": "QuizResult",
-          "schema": { "$ref": "#/backend/entities/QuizResult" },
-          "description": "Quiz results for a specific user. Users can only read their own results. Admins can read all results via a collection group query."
+          "schema": {
+            "$ref": "#/backend/entities/Task"
+          },
+          "description": "Stores tasks assigned to a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "taskId",
+              "description": "The unique identifier of the task."
+            }
+          ]
         }
       },
       {
-        "path": "/resources/{resourceId}",
+        "path": "/users/{userId}/resources/{resourceId}",
         "definition": {
           "entityName": "Resource",
-          "schema": { "$ref": "#/backend/entities/Resource" },
-          "description": "Learning resources. Publicly readable, but only admins can create, update, or delete."
+          "schema": {
+            "$ref": "#/backend/entities/Resource"
+          },
+          "description": "Stores resources associated with a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "resourceId",
+              "description": "The unique identifier of the resource."
+            }
+          ]
         }
       },
       {
-        "path": "/quizzes/{quizId}",
+        "path": "/users/{userId}/notes/{noteId}",
         "definition": {
-          "entityName": "Quiz",
-          "schema": { "$ref": "#/backend/entities/Quiz" },
-          "description": "Quizzes. Publicly readable, but only admins can create, update, or delete."
+          "entityName": "Note",
+          "schema": {
+            "$ref": "#/backend/entities/Note"
+          },
+          "description": "Stores notes created by a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "noteId",
+              "description": "The unique identifier of the note."
+            }
+          ]
         }
       },
-       {
-        "path": "/categories/{categoryId}",
+      {
+        "path": "/admin_content/{adminContentId}",
         "definition": {
-          "entityName": "Category",
-          "schema": { "$ref": "#/backend/entities/Category" },
-          "description": "Categories for resources and quizzes. Publicly readable, but only admins can CUD."
+          "entityName": "AdminContent",
+          "schema": {
+            "$ref": "#/backend/entities/AdminContent"
+          },
+          "description": "Stores content created and managed by admins, referencing tasks and resources. Includes 'adminId', 'contentType', and 'contentId' for authorization.",
+          "params": [
+            {
+              "name": "adminContentId",
+              "description": "The unique identifier of the admin content."
+            }
+          ]
         }
       }
     ],
-    "reasoning": "The structure separates user-specific data into subcollections under a top-level `/users/{userId}` document, enabling path-based ownership rules. Global content like `/resources`, `/quizzes`, and `/categories` are top-level collections. This design ensures data isolation and supports secure, role-based access control."
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the Intern Companion application.  User data, tasks, resources, and notes are organized under user-specific collections to ensure clear ownership and access control.  Admin content is managed in a separate collection with denormalized references for efficient querying.  \n\nAuthorization Independence:\nEach document in a subcollection (tasks, resources, notes) includes the userId. This denormalization allows security rules to validate user access without needing to perform `get()` operations on parent documents, ensuring atomic operations and simplifies debugging.  The `AdminContent` collection includes `adminId`, `contentType`, and `contentId` allowing for efficient queries to validate access without complex rule logic.\n\nQAPs (Rules are not Filters):\nThe design supports secure list operations by segregating data based on ownership.  For example, listing tasks is performed within the `/users/{userId}/tasks` collection.  This structure ensures that the rules can efficiently filter data based on the requesting user's ID without querying unrelated data.\n\nAccess Modeling:\n- Private User Data: User profiles are stored under `/users/{userId}`, adhering to path-based ownership.\n- User-Owned Data: Tasks, resources, and notes are stored as subcollections under each user's document (`/users/{userId}/tasks`, `/users/{userId}/resources`, `/users/{userId}/notes`).\n- Admin-Managed Content: The `AdminContent` collection allows administrators to manage task and resource assignments, with denormalized references (`adminId`, `contentType`, `contentId`) for efficient rule validation."
   }
 }

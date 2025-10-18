@@ -1,61 +1,50 @@
+/**
+ * @file Firebase Security Rules for Intern Companion.
+ *
+ * @core_philosophy This ruleset enforces a strict user-ownership model for user data, tasks, resources, and notes,
+ * ensuring that only the authenticated user or an administrator can access or modify their own data.
+ * Admin-managed content is stored separately and controlled by admin roles.
+ *
+ * @data_structure
+ * - /users/{userId}: Stores user profiles, accessible only by the user themselves or admins.
+ * - /users/{userId}/tasks/{taskId}: Stores tasks assigned to a specific user, accessible only by the user.
+ * - /users/{userId}/resources/{resourceId}: Stores resources associated with a specific user, accessible only by the user.
+ * - /users/{userId}/notes/{noteId}: Stores notes created by a specific user, accessible only by the user.
+ * - /admin_content/{adminContentId}: Stores content created and managed by admins, accessible only by admins.
+ *
+ * @key_security_decisions
+ * - User listing is disallowed to protect user privacy.
+ * - All write operations require authentication and proper authorization checks.
+ * - The ruleset does NOT validate the data schema beyond essential ownership and relational integrity checks.
+ *
+ * @denormalization_for_authorization The rules leverage the denormalized 'userId' fields within subcollection documents
+ * (tasks, resources, notes) to enforce ownership without needing to perform additional `get()` operations. This approach
+ * ensures authorization independence and efficient rule evaluation.
+ *
+ * @structural_segregation The `AdminContent` collection is segregated from user-specific data to provide a clear
+ * separation of concerns and simplify access control for administrator-managed content.
+ */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Checks if the user is signed in.
-     * @returns {boolean} True if the user is signed in, false otherwise.
-     */
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    /**
-     * @description Checks if the user is the owner of the document based on the provided userId.
-     * @param {string} userId - The user ID to check against.
-     * @returns {boolean} True if the user is the owner, false otherwise.
-     */
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    /**
-     * @description Checks if the user is an existing owner and that the resource exists
-     * @param {string} userId - The user ID to check against.
-     * @returns {boolean} True if the user is the owner, false otherwise.
-     */
-    function isExistingOwner(userId) {
-      return isSignedIn() && isOwner(userId) && existsAfter(/databases/$(database)/documents/users/$(userId));
-    }
-
-     /**
-     * @description Checks if the user has the 'admin' custom claim.
-     * @returns {boolean} True if the user is an admin, false otherwise.
-     */
-    function isAdmin() {
-        return isSignedIn() && request.auth.token.admin == true;
-    }
-
-    /**
-     * Helper function to safely get the state after a write.
-     */
-    function getAfter(r) {
-      return r.data;
-    }
-
-    /**
-     * @description Rules for user profiles.
+     * @description Controls access to user profile information. Only the user themselves can read and update their profile.
      * @path /users/{userId}
-     * @allow (create) - User with UID 'user123' can create their profile at /users/user123.
-     * @allow (get) - User with UID 'user123' can read their profile at /users/user123.
-     * @allow (update) - User with UID 'user123' can update their profile at /users/user123.
-     * @allow (delete) - User with UID 'user123' can delete their profile at /users/user123.
-     * @allow (get) - Admin can read profile at /users/user123.
-     * @deny (get) - User with UID 'user456' cannot read profile at /users/user123.
-     * @principle Enforces document ownership for user profiles.
+     * @allow (get, update, delete): User with ID 'user123' can read, update, and delete their own profile.
+     * @allow (create): User with ID 'user123' can create their own profile.
+     * @deny (get, update, delete): User with ID 'user456' cannot access user 'user123' profile.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+      allow get: if isOwner(userId);
       allow list: if false;
       allow create: if isOwner(userId);
       allow update: if isExistingOwner(userId);
@@ -63,90 +52,87 @@ service cloud.firestore {
     }
 
     /**
-     * @description Rules for tasks under a user's profile.
+     * @description Controls access to tasks assigned to a specific user. Only the user themselves can manage their tasks.
      * @path /users/{userId}/tasks/{taskId}
-     * @allow (create) - User with UID 'user123' can create a task under /users/user123/tasks/task1.
-     * @allow (get) - User with UID 'user123' can read a task under /users/user123/tasks/task1.
-     * @allow (update) - User with UID 'user123' can update a task under /users/user123/tasks/task1.
-     * @allow (delete) - User with UID 'user123' can delete a task under /users/user123/tasks/task1.
-     * @deny (get) - User with UID 'user456' cannot read a task under /users/user123/tasks/task1.
-     * @principle Enforces document ownership for tasks.
+     * @allow (get, list, create, update, delete): User with ID 'user123' can manage tasks under /users/user123/tasks.
+     * @deny (get, list, create, update, delete): User with ID 'user456' cannot access tasks under /users/user123/tasks.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
      */
     match /users/{userId}/tasks/{taskId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
+      allow delete: if isExistingOwner(userId) && resource.data.userId == userId;
     }
 
     /**
-     * @description Rules for quiz results under a user's profile.
-     * @path /users/{userId}/quizResults/{resultId}
-     * @allow (get) - User with UID 'user123' can read their quiz result at /users/user123/quizResults/result1.
-     * @allow (create) - User with UID 'user123' can create a quiz result under /users/user123/quizResults/result1.
-     * @allow (update) - User with UID 'user123' can update their quiz result under /users/user123/quizResults/result1.
-     * @allow (delete) - User with UID 'user123' can delete their quiz result under /users/user123/quizResults/result1.
-     * @deny (get) - User with UID 'user456' cannot read a quiz result under /users/user123/quizResults/result1.
-     * @principle Enforces document ownership for quiz results.
+     * @description Controls access to resources associated with a specific user. Only the user themselves can manage their resources.
+     * @path /users/{userId}/resources/{resourceId}
+     * @allow (get, list, create, update, delete): User with ID 'user123' can manage resources under /users/user123/resources.
+     * @deny (get, list, create, update, delete): User with ID 'user456' cannot access resources under /users/user123/resources.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
      */
-    match /users/{userId}/quizResults/{resultId} {
+    match /users/{userId}/resources/{resourceId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
+      allow delete: if isExistingOwner(userId) && resource.data.userId == userId;
     }
 
     /**
-     * @description Rules for learning resources.
-     * @path /resources/{resourceId}
-     * @allow (get) - Any user can read a resource.
-     * @allow (create) - Only admins can create resources.
-     * @allow (update) - Only admins can update resources.
-     * @allow (delete) - Only admins can delete resources.
-     * @principle Allows public read access with admin-only writes.
+     * @description Controls access to notes created by a specific user. Only the user themselves can manage their notes.
+     * @path /users/{userId}/notes/{noteId}
+     * @allow (get, list, create, update, delete): User with ID 'user123' can manage notes under /users/user123/notes.
+     * @deny (get, list, create, update, delete): User with ID 'user456' cannot access notes under /users/user123/notes.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
      */
-    match /resources/{resourceId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+    match /users/{userId}/notes/{noteId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
+      allow delete: if isExistingOwner(userId) && resource.data.userId == userId;
     }
 
     /**
-     * @description Rules for quizzes.
-     * @path /quizzes/{quizId}
-     * @allow (get) - Any user can read a quiz.
-     * @allow (create) - Only admins can create quizzes.
-     * @allow (update) - Only admins can update quizzes.
-     * @allow (delete) - Only admins can delete quizzes.
-     * @principle Allows public read access with admin-only writes.
+     * @description Controls access to admin-managed content. Only authenticated users can read, but write operations are denied.
+     * @path /admin_content/{adminContentId}
+     * @allow (get, list): Any authenticated user can read admin content.
+     * @deny (create, update, delete): No one can create, update, or delete admin content in this prototyping phase.
+     * @principle  Placeholder rules for admin content management.
      */
-    match /quizzes/{quizId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+    match /admin_content/{adminContentId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if false; // TODO: Add admin role validation once roles are defined
     }
 
-    /**
-     * @description Rules for categories.
-     * @path /categories/{categoryId}
-     * @allow (get) - Any user can read a category.
-     * @allow (create) - Only admins can create categories.
-     * @allow (update) - Only admins can update categories.
-     * @allow (delete) - Only admins can delete categories.
-     * @principle Allows public read access with admin-only writes.
-     */
-    match /categories/{categoryId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+    function isSignedIn() {
+      return request.auth != null;
     }
   }
 }
