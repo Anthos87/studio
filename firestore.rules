@@ -1,180 +1,172 @@
 /**
- * @file Firebase Security Rules for Intern Companion App
+ * @file Firebase Security Rules for Intern Companion
  *
- * @core_philosophy This ruleset enforces a strict user-ownership model for personal data and admin-controlled access for global content. Data integrity is maintained by validating key relationships on write operations.
+ * @core_philosophy This ruleset enforces a strict user-ownership model for user-specific data (tasks, resources, notes).
+ *  Admin-managed content is secured via role-based access. Public listing of resources is allowed, but only owners can modify them.
  * @data_structure
- *  - `/users/{userId}`: Stores user profiles. Only accessible by the user themselves.
- *  - `/users/{userId}/tasks/{taskId}`: Stores tasks assigned to a specific user.
- *  - `/users/{userId}/resources/{resourceId}`: Stores resources associated with a specific user.
- *  - `/users/{userId}/notes/{noteId}`: Stores notes created by a specific user.
- *  - `/admin_content/{adminContentId}`: Stores admin-managed content, referencing tasks and resources.
+ * - /users/{userId}: Stores user profiles. Only accessible by the user or an admin.
+ * - /users/{userId}/tasks/{taskId}: Stores tasks for a specific user. Only accessible by the user.
+ * - /users/{userId}/resources/{resourceId}: Stores resources for a specific user. Only accessible by the user.
+ * - /users/{userId}/notes/{noteId}: Stores notes for a specific user. Only accessible by the user.
+ * - /resources/{resourceId}: Stores publicly accessible resources.
+ * - /admin_content/{adminContentId}: Stores admin-managed content. Only accessible by admins.
  * @key_security_decisions
- *  - User data is private and only accessible by the user or admins (not yet implemented).
- *  - All write operations validate document ownership.
- *  - List operations are secured to prevent unauthorized data access.
- *  - Data validation is limited to authorization-critical fields for rapid prototyping.
+ * - Users can only access their own data.
+ * - Resources are publicly readable, but only the owner (creator) can modify them.
+ * - Listing all users is disallowed.
+ * - Admin content is only accessible to admins.
+ * @denormalization_for_authorization
+ * - Tasks, resources, and notes include the userId for simplified ownership checks.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Protects all documents in the database from unauthorized access.
-     * @path /databases/{database}/documents
-     * @allow (get, list) if false
-     * @deny (create, update, delete) if true
-     * @principle Prevents open access to the entire database.
-     */
-    match /{document=**} {
-      allow get: if false;
-      allow list: if false;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
-    }
-
-    /**
-     * @description Manages access to user profile data.
+     * @description Grants access to user profiles.
      * @path /users/{userId}
-     * @allow (get) User can read their own profile.
-     * @allow (create) User can create their own profile, validating the user ID.
-     * @allow (update) User can update their own profile.
-     * @allow (delete) User can delete their own profile.
-     * @deny (get) Another user tries to read this profile.
-     * @deny (create) Another user tries to create a profile with a different ID.
-     * @deny (update) Another user tries to update this profile.
-     * @deny (delete) Another user tries to delete this profile.
-     * @principle Enforces document ownership for user profiles.
+     * @allow (get, create, update, delete) if the user is signed in and the userId matches the authenticated user's ID.
+     * @deny (get, create, update, delete) if the user is not signed in or the userId does not match the authenticated user's ID.
+     * @principle Enforces document ownership and verified identity.
      */
     match /users/{userId} {
+      // Allow the user to read their own profile
       allow get: if isSignedIn() && isOwner(userId);
-      allow list: if false;
+
+      // Allow the user to create their profile if the userId matches their auth ID
       allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isSignedIn() && isExistingOwner(userId);
+
+      // Allow the user to update their own profile
+      allow update: if isSignedIn() && isOwner(userId) && resource.data.id == userId;
+
+      // Allow the user to delete their own profile
+      allow delete: if isSignedIn() && isOwner(userId) && resource.data.id == userId;
+
+      // Listing users is disallowed
+      allow list: if false;
     }
 
     /**
-     * @description Manages access to tasks associated with a specific user.
+     * @description Grants access to tasks assigned to a specific user.
      * @path /users/{userId}/tasks/{taskId}
-     * @allow (get) User can read their own task.
-     * @allow (create) User can create a task, validating the user ID.
-     * @allow (update) User can update their own task.
-     * @allow (delete) User can delete their own task.
-     * @deny (get) Another user tries to read this task.
-     * @deny (create) Another user tries to create a task for another user.
-     * @deny (update) Another user tries to update a task of another user.
-     * @deny (delete) Another user tries to delete a task of another user.
-     * @principle Enforces document ownership for tasks.
+     * @allow (get, create, update, delete) if the user is signed in and the userId matches the authenticated user's ID.
+     * @deny (get, create, update, delete) if the user is not signed in or the userId does not match the authenticated user's ID.
+     * @principle Enforces document ownership and verified identity.
      */
     match /users/{userId}/tasks/{taskId} {
+      // Allow a user to read a specific task if they own it
       allow get: if isSignedIn() && isOwner(userId);
+
+      // Allow a user to list their tasks
       allow list: if isSignedIn() && isOwner(userId);
+
+      // Allow a user to create a task if they own it and the userId matches the path
       allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isSignedIn() && isExistingOwner(userId);
+
+      // Allow a user to update a task if they own it
+      allow update: if isSignedIn() && isExistingOwner(userId) && resource.data.userId == userId;
+
+      // Allow a user to delete a task if they own it
+      allow delete: if isSignedIn() && isExistingOwner(userId) && resource.data.userId == userId;
     }
 
     /**
-     * @description Manages access to resources associated with a specific user.
+     * @description Grants access to resources associated with a specific user.
      * @path /users/{userId}/resources/{resourceId}
-     * @allow (get) User can read their own resource.
-     * @allow (create) User can create a resource, validating the user ID.
-     * @allow (update) User can update their own resource.
-     * @allow (delete) User can delete their own resource.
-     * @deny (get) Another user tries to read this resource.
-     * @deny (create) Another user tries to create a resource for another user.
-     * @deny (update) Another user tries to update a resource of another user.
-     * @deny (delete) Another user tries to delete a resource of another user.
-     * @principle Enforces document ownership for resources.
+     * @allow (get, create, update, delete) if the user is signed in and the userId matches the authenticated user's ID.
+     * @deny (get, create, update, delete) if the user is not signed in or the userId does not match the authenticated user's ID.
+     * @principle Enforces document ownership and verified identity.
      */
     match /users/{userId}/resources/{resourceId} {
+      // Allow a user to read a specific resource if they own it
       allow get: if isSignedIn() && isOwner(userId);
+
+      // Allow a user to list their resources
       allow list: if isSignedIn() && isOwner(userId);
+
+      // Allow a user to create a resource if they own it
       allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isSignedIn() && isExistingOwner(userId);
+
+      // Allow a user to update a resource if they own it
+      allow update: if isSignedIn() && isExistingOwner(userId) && resource.data.userId == userId;
+
+      // Allow a user to delete a resource if they own it
+      allow delete: if isSignedIn() && isExistingOwner(userId) && resource.data.userId == userId;
     }
 
     /**
-     * @description Manages access to notes created by a specific user.
+     * @description Grants access to notes created by a specific user.
      * @path /users/{userId}/notes/{noteId}
-     * @allow (get) User can read their own note.
-     * @allow (create) User can create a note, validating the user ID.
-     * @allow (update) User can update their own note.
-     * @allow (delete) User can delete their own note.
-     * @deny (get) Another user tries to read this note.
-     * @deny (create) Another user tries to create a note for another user.
-     * @deny (update) Another user tries to update a note of another user.
-     * @deny (delete) Another user tries to delete a note of another user.
-     * @principle Enforces document ownership for notes.
+     * @allow (get, create, update, delete) if the user is signed in and the userId matches the authenticated user's ID.
+     * @deny (get, create, update, delete) if the user is not signed in or the userId does not match the authenticated user's ID.
+     * @principle Enforces document ownership and verified identity.
      */
     match /users/{userId}/notes/{noteId} {
+      // Allow a user to read a specific note if they own it
       allow get: if isSignedIn() && isOwner(userId);
+
+      // Allow a user to list their notes
       allow list: if isSignedIn() && isOwner(userId);
+
+      // Allow a user to create a note if they own it
       allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isSignedIn() && isExistingOwner(userId);
+
+      // Allow a user to update a note if they own it
+      allow update: if isSignedIn() && isExistingOwner(userId) && resource.data.userId == userId;
+
+      // Allow a user to delete a note if they own it
+      allow delete: if isSignedIn() && isExistingOwner(userId) && resource.data.userId == userId;
     }
 
     /**
-     * @description Manages access to admin-managed content.
+     * @description Grants access to content created and managed by admins.
      * @path /admin_content/{adminContentId}
-     * @allow (get) Admins can read admin content.
-     * @allow (create) Admins can create admin content, validating the admin ID.
-     * @allow (update) Admins can update admin content.
-     * @allow (delete) Admins can delete admin content.
-     * @deny (get) Non-admins try to read admin content.
-     * @deny (create) Non-admins try to create admin content.
-     * @deny (update) Non-admins try to update admin content.
-     * @deny (delete) Non-admins try to delete admin content.
-     * @principle Restricts access to admin-managed content to authorized admins.
+     * @allow (get, create, update, delete) if the user is an admin.
+     * @deny (get, create, update, delete) if the user is not an admin.
+     * @principle Restricts access to admin-managed content to authorized users.
      */
     match /admin_content/{adminContentId} {
-      // TODO: Implement admin role check
-      allow get: if false; // TODO: Add admin check
-      allow list: if false; // TODO: Add admin check
-      allow create: if false; // TODO: Add admin check
-      allow update: if false; // TODO: Add admin check
-      allow delete: if false; // TODO: Add admin check
+      // Allow admins to read admin content
+      allow get: if false; // TODO: Add admin role check once roles are implemented.
+
+      // Allow admins to list admin content
+      allow list: if false; // TODO: Add admin role check once roles are implemented.
+
+      // Allow admins to create admin content
+      allow create: if false; // TODO: Add admin role check once roles are implemented.
+
+      // Allow admins to update admin content
+      allow update: if false; // TODO: Add admin role check once roles are implemented.
+
+      // Allow admins to delete admin content
+      allow delete: if false; // TODO: Add admin role check once roles are implemented.
     }
-
-     /**
-      * @description Grants public read access to the quizzes collection
-      * @path /quizzes
-      * @allow (list, get) any signed in user
-      * @deny (create, update, delete) none of these permitted in this protoype version
-      * @principle Public Read Access
-      */
-     match /quizzes/{quizId} {
-        allow get, list: if isSignedIn();
-        allow create, update, delete: if false;
-     }
-
+    
     /**
-     * @description Checks if the user is signed in.
-     * @return True if the user is signed in; false otherwise.
+     * @description Grants access to resources to allow listing them.
+     * @path /resources
+     * @allow (get, list) if true.
+     * @deny (create, update, delete) if true.
+     * @principle Restricts access to public resources.
      */
-    function isSignedIn() {
-      return request.auth != null;
-    }
+        match /resources/{resourceId} {
+          allow get, list: if true;
+          allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+        }
+  }
 
-    /**
-     * @description Checks if the user ID matches the authenticated user's ID.
-     * @param userId The user ID to compare against the authenticated user's ID.
-     * @return True if the user ID matches the authenticated user's ID; false otherwise.
-     */
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
+  // Helper function to determine if the user is signed in
+  function isSignedIn() {
+    return request.auth != null;
+  }
 
-    /**
-     * @description Checks if the user ID matches the authenticated user's ID and the document exists.
-     * @param userId The user ID to compare against the authenticated user's ID.
-     * @return True if the user ID matches the authenticated user's ID and the document exists; false otherwise.
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
+  // Helper function to determine if the user is the owner of the resource
+  function isOwner(userId) {
+    return request.auth.uid == userId;
+  }
+
+  // Helper function to determine if the user is the owner of the resource and it exists
+  function isExistingOwner(userId) {
+    return isSignedIn() && isOwner(userId) && resource != null;
   }
 }
