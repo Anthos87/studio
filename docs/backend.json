@@ -23,18 +23,12 @@
             "type": "string",
             "format": "uri",
             "description": "URL of the user's profile picture."
-        },
-        "role": {
-            "type": "string",
-            "description": "The role of the user.",
-            "enum": ["intern", "admin"]
         }
       },
       "required": [
         "uid",
         "email",
-        "displayName",
-        "role"
+        "displayName"
       ]
     },
     "Task": {

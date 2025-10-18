@@ -31,13 +31,13 @@ export default function AdminLayout({
     if (!isUserLoading && !isProfileLoading) {
       if (!user) {
         router.replace('/login');
-      } else if (userProfile?.role !== 'admin') {
+      } else if (user?.displayName !== 'admin') {
         router.replace('/dashboard');
       }
     }
-  }, [user, userProfile, isUserLoading, isProfileLoading, router]);
+  }, [user, isUserLoading, isProfileLoading, router]);
 
-  if (isUserLoading || isProfileLoading || userProfile?.role !== 'admin') {
+  if (isUserLoading || isProfileLoading || user?.displayName !== 'admin') {
     return <LoadingScreen />;
   }
 
