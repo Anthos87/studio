@@ -36,6 +36,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { getIdTokenResult } from 'firebase/auth';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -189,8 +190,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <div className={cn("flex flex-col flex-1", isAdmin && "mt-8")}>
-            <header className={cn("sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6", isAdmin && 'top-8')}>
+        <div className={cn("flex flex-col flex-1", isAdmin && pathname.startsWith('/admin') && "mt-8")}>
+            <header className={cn("sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6", isAdmin && pathname.startsWith('/admin') && 'top-8')}>
             <SidebarTrigger className="md:hidden">
                 <Menu />
             </SidebarTrigger>
@@ -200,7 +201,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </header>
             <main className="flex-1 p-4 sm:p-6">{children}</main>
         </div>
-        {isAdmin && <AdminBanner />}
+        {isAdmin && pathname.startsWith('/admin') && <AdminBanner />}
       </SidebarInset>
     </SidebarProvider>
   );
