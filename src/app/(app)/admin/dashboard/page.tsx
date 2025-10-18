@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { collectionGroup, getDocs, query } from 'firebase/firestore';
+import { collectionGroup, getDocs, query, doc, getDoc } from 'firebase/firestore';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { type QuizResult, type UserProfile } from '@/lib/types';
 import {
@@ -24,35 +24,39 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     const fetchResults = async () => {
       setLoading(true);
-      const resultsQuery = query(collectionGroup(firestore, 'quizResults'));
-      const usersQuery = query(collectionGroup(firestore, 'users'));
-
       try {
-        const [resultsSnapshot, usersSnapshot] = await Promise.all([
-          getDocs(resultsQuery),
-          getDocs(usersQuery),
-        ]);
+        // Step 1: Fetch all quiz results from the collection group
+        const resultsQuery = query(collectionGroup(firestore, 'quizResults'));
+        const resultsSnapshot = await getDocs(resultsQuery);
+        const resultsData = resultsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as QuizResult));
 
-        const usersMap = new Map<string, UserProfile>();
-        usersSnapshot.forEach(doc => {
-          usersMap.set(doc.id, { uid: doc.id, ...doc.data() } as UserProfile);
-        });
-
-        const enrichedResults = resultsSnapshot.docs.map(doc => {
-          const result = { id: doc.id, ...doc.data() } as QuizResult;
-          return {
-            ...result,
-            user: usersMap.get(result.userId),
-          };
-        });
-
+        // Step 2: Fetch user profiles for each result
+        const enrichedResults = await Promise.all(
+          resultsData.map(async (result) => {
+            let userProfile: UserProfile | undefined = undefined;
+            if (result.userId) {
+              try {
+                const userDocRef = doc(firestore, 'users', result.userId);
+                const userDocSnap = await getDoc(userDocRef);
+                if (userDocSnap.exists()) {
+                  userProfile = { uid: userDocSnap.id, ...userDocSnap.data() } as UserProfile;
+                }
+              } catch (userError) {
+                  // This is a nested error, we won't throw it to break the whole page
+                  console.error(`Failed to fetch user profile for ${result.userId}`, userError);
+              }
+            }
+            return { ...result, user: userProfile };
+          })
+        );
+        
         setResults(enrichedResults);
+
       } catch (error: any) {
-        // We don't know which query failed, so we create a generic error for the collection group.
-        // A more sophisticated implementation might try/catch them individually.
+        // This will catch the permission error for the collection group query
         const contextualError = new FirestorePermissionError({
           operation: 'list',
-          path: 'quizResults or users collection group', // General path
+          path: 'quizResults collection group',
         });
         errorEmitter.emit('permission-error', contextualError);
       } finally {
