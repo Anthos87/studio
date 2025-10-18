@@ -58,7 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (user) {
         try {
             // Force a token refresh to get the latest custom claims.
-            const idTokenResult = await getIdTokenResult(user, true);
+            const idTokenResult = await user.getIdTokenResult(true);
             setIsAdmin(!!idTokenResult.claims.admin);
         } catch (e) {
             console.error("Error fetching user claims:", e);
@@ -162,9 +162,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <UserIcon className="mr-2 h-4 w-4" />
-                <span>Profile</span>
+              <DropdownMenuItem asChild>
+                <Link href="/profile">
+                  <UserIcon className="mr-2 h-4 w-4" />
+                  <span>Profile</span>
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleSignOut}>
