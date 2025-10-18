@@ -9,17 +9,17 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { Resource } from '@/lib/types';
-import { ArrowUpRight, Video, FileText, Book, GraduationCap } from 'lucide-react';
+import { ArrowUpRight, Video, FileText, Book, Link2, BookCopy } from 'lucide-react';
 import { Button } from '../ui/button';
 
-const typeIcons = {
+const typeIcons: {[key: string]: React.ReactElement} = {
   video: <Video className="h-4 w-4" />,
   article: <FileText className="h-4 w-4" />,
-  document: <Book className="h-4 w-4" />,
-  course: <GraduationCap className="h-4 w-4" />,
+  document: <BookCopy className="h-4 w-4" />,
+  link: <Link2 className="h-4 w-4" />,
 };
 
-export function ResourceCard({ resource }: { resource: Resource }) {
+export function ResourceCard({ resource, categoryName }: { resource: Resource, categoryName?: string }) {
   return (
     <Card className="flex flex-col h-full">
       <CardHeader>
@@ -30,7 +30,7 @@ export function ResourceCard({ resource }: { resource: Resource }) {
                 <span className="ml-1.5">{resource.type}</span>
             </Badge>
         </div>
-        <CardDescription>Topic: {resource.topic}</CardDescription>
+        {categoryName && <CardDescription>Category: {categoryName}</CardDescription>}
       </CardHeader>
       <CardContent className="flex-grow" />
       <CardFooter>

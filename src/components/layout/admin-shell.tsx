@@ -6,22 +6,25 @@ import {
   Users,
   BookCopy,
   GraduationCap,
-  FilePen,
   PlusCircle,
   Home,
+  Tags,
+  LayoutGrid,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 
 const adminNavItems = [
-  { href: '/admin/dashboard', icon: Users, label: 'Results' },
+  { href: '/admin/dashboard', icon: LayoutGrid, label: 'Dashboard' },
   { href: '/admin/quizzes', icon: GraduationCap, label: 'Quizzes' },
   { href: '/admin/resources', icon: BookCopy, label: 'Resources' },
+  { href: '/admin/categories', icon: Tags, label: 'Categories' },
 ];
 
 const secondaryNavItems = [
   { href: '/admin/quizzes/new', icon: PlusCircle, label: 'New Quiz' },
   { href: '/admin/resources/new', icon: PlusCircle, label: 'New Resource' },
+  { href: '/admin/categories/new', icon: PlusCircle, label: 'New Category' },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -45,7 +48,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   className={cn(
                     'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
-                    pathname.startsWith(item.href) && 'bg-muted text-primary'
+                    pathname === item.href && 'bg-muted text-primary'
                   )}
                 >
                   <item.icon className="h-4 w-4" />

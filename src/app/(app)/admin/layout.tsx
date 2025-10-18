@@ -18,6 +18,8 @@ export default function AdminLayout({
 
   useEffect(() => {
     const checkAdminStatus = async () => {
+      if (isUserLoading) return; // Wait until user state is resolved
+
       if (user) {
         try {
           const idTokenResult = await getIdTokenResult(user, true); // Force refresh
@@ -31,7 +33,7 @@ export default function AdminLayout({
           setIsAdmin(false);
           router.replace('/dashboard');
         }
-      } else if (!isUserLoading) {
+      } else {
         router.replace('/login');
       }
     };
@@ -43,6 +45,7 @@ export default function AdminLayout({
   }
   
   if (!isAdmin) {
+     // Still show loading while redirecting to avoid flashing content
      return <LoadingScreen />;
   }
 

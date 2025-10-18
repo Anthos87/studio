@@ -59,25 +59,11 @@
         "id": { "type": "string" },
         "title": { "type": "string" },
         "type": { "type": "string", "enum": ["link", "video", "document", "article"] },
-        "topic": { "type": "string" },
+        "categoryId": { "type": "string" },
         "url": { "type": "string", "format": "uri" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "title", "type", "topic", "url", "createdAt"]
-    },
-    "Note": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Note",
-      "type": "object",
-      "description": "Represents a personal note or feedback entry from an intern.",
-      "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "content": { "type": "string" },
-        "mood": { "type": "string" }
-      },
-      "required": ["id", "userId", "createdAt", "content", "mood"]
+      "required": ["id", "title", "type", "categoryId", "url", "createdAt"]
     },
     "Quiz": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -88,6 +74,7 @@
         "id": { "type": "string" },
         "title": { "type": "string" },
         "technology": { "type": "string" },
+        "categoryId": { "type": "string" },
         "questions": {
           "type": "array",
           "items": {
@@ -101,7 +88,7 @@
           }
         }
       },
-      "required": ["id", "title", "technology", "questions"]
+      "required": ["id", "title", "technology", "categoryId", "questions"]
     },
     "QuizResult": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -119,6 +106,19 @@
         "correctAnswers": { "type": "number" }
       },
       "required": ["id", "userId", "quizId", "score", "completedAt", "answers", "totalQuestions", "correctAnswers"]
+    },
+    "Category": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Category",
+      "type": "object",
+      "description": "Represents a category for organizing resources and quizzes.",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "type": { "type": "string", "enum": ["resource", "quiz"] }
+      },
+      "required": ["id", "name", "type"]
     }
   },
   "auth": {
@@ -152,14 +152,6 @@
           "description": "Tasks for a specific user. Users can only access their own tasks."
         }
       },
-      {
-        "path": "/users/{userId}/notes/{noteId}",
-        "definition": {
-          "entityName": "Note",
-          "schema": { "$ref": "#/backend/entities/Note" },
-          "description": "Notes for a specific user. Users can only access their own notes."
-        }
-      },
        {
         "path": "/users/{userId}/quizResults/{resultId}",
         "definition": {
@@ -183,8 +175,16 @@
           "schema": { "$ref": "#/backend/entities/Quiz" },
           "description": "Quizzes. Publicly readable, but only admins can create, update, or delete."
         }
+      },
+       {
+        "path": "/categories/{categoryId}",
+        "definition": {
+          "entityName": "Category",
+          "schema": { "$ref": "#/backend/entities/Category" },
+          "description": "Categories for resources and quizzes. Publicly readable, but only admins can CUD."
+        }
       }
     ],
-    "reasoning": "The structure separates user-specific data into subcollections under a top-level `/users/{userId}` document, enabling path-based ownership rules. Global content like `/resources` and `/quizzes` are top-level collections. `quizResults` are stored under the user to enforce privacy but are queried by admins using a collection group query. This design ensures data isolation and supports secure, role-based access control."
+    "reasoning": "The structure separates user-specific data into subcollections under a top-level `/users/{userId}` document, enabling path-based ownership rules. Global content like `/resources`, `/quizzes`, and `/categories` are top-level collections. This design ensures data isolation and supports secure, role-based access control."
   }
 }

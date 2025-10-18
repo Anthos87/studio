@@ -1,7 +1,7 @@
 import type { Resource, Task, Quiz } from '@/lib/types';
 import { Timestamp } from 'firebase/firestore';
 
-export const placeholderResources: Omit<Resource, 'id'>[] = [
+export const placeholderResources: Omit<Resource, 'id' | 'categoryId'>[] = [
   {
     title: 'A Guide to Time Management',
     url: '#',
@@ -56,7 +56,7 @@ export const placeholderTasks: Omit<Task, 'id' | 'userId'>[] = [
   },
 ];
 
-export const placeholderQuizzes: Omit<Quiz, 'id'>[] = [
+export const placeholderQuizzes: Omit<Quiz, 'id' | 'categoryId'>[] = [
   {
     title: 'Magento 2 Basics',
     technology: 'Magento 2',

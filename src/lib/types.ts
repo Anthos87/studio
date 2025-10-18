@@ -9,6 +9,13 @@ export type UserProfile = {
   role?: 'admin' | 'intern';
 };
 
+export type Category = {
+  id: string;
+  name: string;
+  description?: string;
+  type: 'resource' | 'quiz';
+};
+
 export type Task = {
   id: string;
   title: string;
@@ -20,20 +27,12 @@ export type Task = {
 };
 
 export type Resource = {
-  id: string;
+  id:string;
   title: string;
   url: string;
   type: 'video' | 'article' | 'document' | 'course';
-  topic: string;
+  categoryId: string;
   createdAt: Timestamp;
-};
-
-export type Note = {
-  id: string;
-  content: string;
-  mood: 'great' | 'good' | 'neutral' | 'bad';
-  createdAt: Timestamp;
-  userId: string;
 };
 
 export type User = FirebaseUser;
@@ -49,6 +48,7 @@ export type Quiz = {
   title: string;
   technology: string;
   questions: QuizQuestion[];
+  categoryId: string;
 };
 
 export type QuizResult = {

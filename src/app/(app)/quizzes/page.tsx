@@ -13,7 +13,6 @@ import type { Quiz } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { placeholderQuizzes } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 
 export default function QuizzesPage() {
@@ -47,13 +46,10 @@ export default function QuizzesPage() {
   }, [fetchQuizzes]);
   
   const seedData = async () => {
-    const quizzesCollection = collection(firestore, 'quizzes');
-    for (const quiz of placeholderQuizzes) {
-      addDocumentNonBlocking(quizzesCollection, quiz);
-    }
     toast({
-        title: 'Success',
-        description: 'Placeholder quizzes are being added.',
+        variant: 'destructive',
+        title: 'Seeding Disabled',
+        description: 'Placeholder quizzes can no longer be seeded.',
     });
   };
 
@@ -69,7 +65,7 @@ export default function QuizzesPage() {
           </p>
         </div>
          {quizzes.length === 0 && !loading && (
-            <Button onClick={seedData}>Seed Placeholder Quizzes</Button>
+            <Button onClick={seedData} disabled>Seed Placeholder Quizzes</Button>
           )}
       </div>
 
@@ -103,7 +99,7 @@ export default function QuizzesPage() {
       ) : (
         <div className="text-center py-16 border-2 border-dashed rounded-lg">
           <h3 className="text-xl font-semibold">No Quizzes Found</h3>
-          <p className="text-muted-foreground mt-2">Click the button above to add some placeholder quizzes.</p>
+          <p className="text-muted-foreground mt-2">New quizzes will appear here once they are added by an admin.</p>
         </div>
       )}
     </div>

@@ -8,11 +8,11 @@ import {
   LogOut,
   Menu,
   BookOpen,
-  StickyNote,
   User as UserIcon,
   ChevronDown,
   BrainCircuit,
   Shield,
+  Notebook,
 } from 'lucide-react';
 
 import {
@@ -38,7 +38,6 @@ import { useEffect, useState } from 'react';
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/resources', icon: BookOpen, label: 'Resources' },
-  { href: '/notes', icon: StickyNote, label: 'Notes' },
   { href: '/quizzes', icon: BrainCircuit, label: 'Quizzes' },
 ];
 
