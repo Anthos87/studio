@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { collectionGroup, getDocs, query } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
+import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { type QuizResult, type UserProfile } from '@/lib/types';
 import {
   Table,
@@ -27,26 +27,37 @@ export default function AdminDashboardPage() {
       const resultsQuery = query(collectionGroup(firestore, 'quizResults'));
       const usersQuery = query(collectionGroup(firestore, 'users'));
 
-      const [resultsSnapshot, usersSnapshot] = await Promise.all([
-        getDocs(resultsQuery),
-        getDocs(usersQuery),
-      ]);
+      try {
+        const [resultsSnapshot, usersSnapshot] = await Promise.all([
+          getDocs(resultsQuery),
+          getDocs(usersQuery),
+        ]);
 
-      const usersMap = new Map<string, UserProfile>();
-      usersSnapshot.forEach(doc => {
-        usersMap.set(doc.id, { uid: doc.id, ...doc.data() } as UserProfile);
-      });
+        const usersMap = new Map<string, UserProfile>();
+        usersSnapshot.forEach(doc => {
+          usersMap.set(doc.id, { uid: doc.id, ...doc.data() } as UserProfile);
+        });
 
-      const enrichedResults = resultsSnapshot.docs.map(doc => {
-        const result = { id: doc.id, ...doc.data() } as QuizResult;
-        return {
-          ...result,
-          user: usersMap.get(result.userId),
-        };
-      });
+        const enrichedResults = resultsSnapshot.docs.map(doc => {
+          const result = { id: doc.id, ...doc.data() } as QuizResult;
+          return {
+            ...result,
+            user: usersMap.get(result.userId),
+          };
+        });
 
-      setResults(enrichedResults);
-      setLoading(false);
+        setResults(enrichedResults);
+      } catch (error: any) {
+        // We don't know which query failed, so we create a generic error for the collection group.
+        // A more sophisticated implementation might try/catch them individually.
+        const contextualError = new FirestorePermissionError({
+          operation: 'list',
+          path: 'quizResults or users collection group', // General path
+        });
+        errorEmitter.emit('permission-error', contextualError);
+      } finally {
+        setLoading(false);
+      }
     };
 
     fetchResults();
