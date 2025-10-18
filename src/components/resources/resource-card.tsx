@@ -19,7 +19,7 @@ const typeIcons: {[key: string]: React.ReactElement} = {
   link: <Link2 className="h-4 w-4" />,
 };
 
-export function ResourceCard({ resource, categoryName }: { resource: Resource, categoryName?: string }) {
+export function ResourceCard({ resource }: { resource: Resource }) {
   return (
     <Card className="flex flex-col h-full">
       <CardHeader>
@@ -30,7 +30,6 @@ export function ResourceCard({ resource, categoryName }: { resource: Resource, c
                 <span className="ml-1.5">{resource.type}</span>
             </Badge>
         </div>
-        {categoryName && <CardDescription>Category: {categoryName}</CardDescription>}
       </CardHeader>
       <CardContent className="flex-grow" />
       <CardFooter>

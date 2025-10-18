@@ -1,13 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   collection,
-  onSnapshot,
-  query
 } from 'firebase/firestore';
 import { LoaderCircle, PlusCircle, Sparkles, Trash2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -30,8 +28,6 @@ import { generateQuiz } from '@/ai/flows/generate-quiz-flow';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { Category } from '@/lib/types';
 
 const questionSchema = z.object({
   question: z.string().min(1, "Question cannot be empty."),
@@ -42,7 +38,6 @@ const questionSchema = z.object({
 const quizSchema = z.object({
   title: z.string().min(1, { message: 'Title is required.' }),
   technology: z.string().min(1, { message: 'Technology is required.' }),
-  categoryId: z.string().min(1, { message: 'Category is required.'}),
   questions: z.array(questionSchema).min(1, "At least one question is required."),
 });
 
@@ -51,7 +46,6 @@ type QuizFormData = z.infer<typeof quizSchema>;
 export default function NewQuizPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [categories, setCategories] = useState<Category[]>([]);
   const { toast } = useToast();
   const firestore = useFirestore();
   const router = useRouter();
@@ -69,18 +63,6 @@ export default function NewQuizPage() {
     control: form.control,
     name: 'questions',
   });
-
-  useEffect(() => {
-    const categoriesCollection = collection(firestore, 'categories');
-    const q = query(categoriesCollection);
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-        const categoriesData = snapshot.docs
-            .map(doc => ({ id: doc.id, ...doc.data() } as Category))
-            .filter(cat => cat.type === 'quiz');
-        setCategories(categoriesData);
-    });
-    return () => unsubscribe();
-  }, [firestore]);
 
   const handleGenerateQuiz = async () => {
     const technology = form.getValues('technology');
@@ -182,28 +164,6 @@ export default function NewQuizPage() {
                         )}
                     />
                  </div>
-                 <FormField
-                    control={form.control}
-                    name="categoryId"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Category</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a category" />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {categories.map(category => (
-                                        <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
             </CardContent>
         </Card>
         

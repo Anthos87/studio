@@ -1,71 +1,45 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, onSnapshot, query, orderBy, getDocs } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 
 import { ResourceCard } from '@/components/resources/resource-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import type { Resource, Category } from '@/lib/types';
+import type { Resource } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { placeholderResources } from '@/lib/placeholder-data';
 import { Button } from '@/components/ui/button';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-
 
 export default function ResourcesPage() {
   const [resources, setResources] = useState<Resource[]>([]);
-  const [categories, setCategories] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const firestore = useFirestore();
 
   useEffect(() => {
-    // Fetch categories first
-    const categoriesCollection = collection(firestore, 'categories');
-    const categoriesQuery = query(categoriesCollection);
-    const catUnsubscribe = onSnapshot(categoriesQuery, (snapshot) => {
-        const cats = new Map<string, string>();
-        snapshot.forEach(doc => {
-            const data = doc.data() as Category;
-            cats.set(doc.id, data.name);
-        });
-        setCategories(cats);
-
-        // Then fetch resources
-        const resourcesCollection = collection(firestore, 'resources');
-        const q = query(resourcesCollection, orderBy('createdAt', 'desc'));
-        const unsubscribe = onSnapshot(q, (querySnapshot) => {
-          const resourcesData: Resource[] = [];
-          querySnapshot.forEach((doc) => {
-            resourcesData.push({ id: doc.id, ...doc.data() } as Resource);
-          });
-          setResources(resourcesData);
-          setLoading(false);
-        }, (error) => {
-          const contextualError = new FirestorePermissionError({
-            operation: 'list',
-            path: resourcesCollection.path,
-          });
-          errorEmitter.emit('permission-error', contextualError);
-          setLoading(false);
-        });
-        
-        return () => unsubscribe();
+    setLoading(true);
+    const resourcesCollection = collection(firestore, 'resources');
+    const q = query(resourcesCollection, orderBy('createdAt', 'desc'));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const resourcesData: Resource[] = [];
+      querySnapshot.forEach((doc) => {
+        resourcesData.push({ id: doc.id, ...doc.data() } as Resource);
+      });
+      setResources(resourcesData);
+      setLoading(false);
     }, (error) => {
-        const contextualError = new FirestorePermissionError({
-            operation: 'list',
-            path: categoriesCollection.path,
-        });
-        errorEmitter.emit('permission-error', contextualError);
+      const contextualError = new FirestorePermissionError({
+        operation: 'list',
+        path: resourcesCollection.path,
+      });
+      errorEmitter.emit('permission-error', contextualError);
+      setLoading(false);
     });
-
-    return () => catUnsubscribe();
+    
+    return () => unsubscribe();
   }, [firestore]);
   
   const seedData = async () => {
-    // This function will fail now because `categoryId` is required.
-    // It should be updated or used carefully.
     toast({
         variant: 'destructive',
         title: 'Seeding Disabled',
@@ -104,7 +78,7 @@ export default function ResourcesPage() {
       ) : resources.length > 0 ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {resources.map((resource) => (
-            <ResourceCard key={resource.id} resource={resource} categoryName={categories.get(resource.categoryId)} />
+            <ResourceCard key={resource.id} resource={resource} />
           ))}
         </div>
       ) : (

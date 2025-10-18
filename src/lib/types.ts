@@ -9,13 +9,6 @@ export type UserProfile = {
   role?: 'admin' | 'intern';
 };
 
-export type Category = {
-  id: string;
-  name: string;
-  description?: string;
-  type: 'resource' | 'quiz';
-};
-
 export type Task = {
   id: string;
   title: string;
@@ -31,7 +24,6 @@ export type Resource = {
   title: string;
   url: string;
   type: 'video' | 'article' | 'document' | 'course';
-  categoryId: string;
   createdAt: Timestamp;
 };
 
@@ -48,7 +40,6 @@ export type Quiz = {
   title: string;
   technology: string;
   questions: QuizQuestion[];
-  categoryId: string;
 };
 
 export type QuizResult = {

@@ -16,7 +16,6 @@ import { Header } from './header';
 const adminNavItems = [
   { href: '/admin/quizzes', icon: GraduationCap, label: 'Quizzes' },
   { href: '/admin/resources', icon: BookCopy, label: 'Resources' },
-  { href: '/admin/categories', icon: Tags, label: 'Categories' },
 ];
 
 function AdminBanner() {
@@ -49,7 +48,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   className={cn(
                     'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
-                    pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/admin/dashboard') ? 'bg-muted text-primary' : ''
+                    pathname.startsWith(item.href) ? 'bg-muted text-primary' : ''
                   )}
                 >
                   <item.icon className="h-4 w-4" />

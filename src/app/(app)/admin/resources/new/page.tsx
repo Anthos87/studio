@@ -1,14 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   collection,
   serverTimestamp,
-  query,
-  onSnapshot,
 } from 'firebase/firestore';
 import { LoaderCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -17,7 +15,6 @@ import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -29,13 +26,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import type { Category } from '@/lib/types';
 
 const resourceSchema = z.object({
   title: z.string().min(1, { message: 'Title is required.' }),
   url: z.string().url({ message: 'Please enter a valid URL.' }),
-  categoryId: z.string().min(1, { message: 'Category is required.' }),
   type: z.enum(['video', 'article', 'document', 'link'], { required_error: 'Type is required.'}),
 });
 
@@ -43,7 +37,6 @@ type ResourceFormData = z.infer<typeof resourceSchema>;
 
 export default function NewResourcePage() {
   const [isSaving, setIsSaving] = useState(false);
-  const [categories, setCategories] = useState<Category[]>([]);
   const { toast } = useToast();
   const firestore = useFirestore();
   const router = useRouter();
@@ -53,22 +46,9 @@ export default function NewResourcePage() {
     defaultValues: {
       title: '',
       url: '',
-      categoryId: '',
       type: 'link',
     },
   });
-
-  useEffect(() => {
-    const categoriesCollection = collection(firestore, 'categories');
-    const q = query(categoriesCollection);
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-        const categoriesData = snapshot.docs
-            .map(doc => ({ id: doc.id, ...doc.data() } as Category))
-            .filter(cat => cat.type === 'resource');
-        setCategories(categoriesData);
-    });
-    return () => unsubscribe();
-  }, [firestore]);
 
   const onSubmit = async (values: ResourceFormData) => {
     setIsSaving(true);
@@ -139,53 +119,29 @@ export default function NewResourcePage() {
                             </FormItem>
                         )}
                     />
-                    <div className="grid grid-cols-2 gap-6">
-                        <FormField
-                            control={form.control}
-                            name="categoryId"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Category</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <FormControl>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select a category" />
-                                        </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            {categories.map(category => (
-                                                <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                         <FormField
-                            control={form.control}
-                            name="type"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Type</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <FormControl>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select a type" />
-                                        </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            <SelectItem value="article">Article</SelectItem>
-                                            <SelectItem value="video">Video</SelectItem>
-                                            <SelectItem value="document">Document</SelectItem>
-                                            <SelectItem value="link">Link</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                    </div>
+                     <FormField
+                        control={form.control}
+                        name="type"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Type</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select a type" />
+                                    </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="article">Article</SelectItem>
+                                        <SelectItem value="video">Video</SelectItem>
+                                        <SelectItem value="document">Document</SelectItem>
+                                        <SelectItem value="link">Link</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                 </CardContent>
             </Card>
         </form>
