@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { signOut, getIdTokenResult } from 'firebase/auth';
+import { signOut } from 'firebase/auth';
 import {
   LayoutDashboard,
   LogOut,
@@ -13,6 +13,7 @@ import {
   BrainCircuit,
   Shield,
   Notebook,
+  TriangleAlert,
 } from 'lucide-react';
 
 import {
@@ -34,6 +35,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
+import { cn } from '@/lib/utils';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -44,6 +46,15 @@ const navItems = [
 const adminNavItems = [
   { href: '/admin/dashboard', icon: Shield, label: 'Admin' }
 ]
+
+function AdminBanner() {
+    return (
+        <div className="sticky top-0 z-20 flex h-8 items-center justify-center bg-destructive/80 px-4 text-sm font-medium text-destructive-foreground">
+            <TriangleAlert className="mr-2 h-4 w-4" />
+            <p>You are in Admin Mode</p>
+        </div>
+    );
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -178,15 +189,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
-          <SidebarTrigger className="md:hidden">
-            <Menu />
-          </SidebarTrigger>
-          <h1 className="text-lg font-headline font-semibold md:text-xl capitalize">
-             {pathname.split('/').pop()?.replace('-', ' ') || 'Dashboard'}
-          </h1>
-        </header>
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <div className={cn("flex flex-col flex-1", isAdmin && "mt-8")}>
+            <header className={cn("sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6", isAdmin && 'top-8')}>
+            <SidebarTrigger className="md:hidden">
+                <Menu />
+            </SidebarTrigger>
+            <h1 className="text-lg font-headline font-semibold md:text-xl capitalize">
+                {pathname.split('/').pop()?.replace('-', ' ') || 'Dashboard'}
+            </h1>
+            </header>
+            <main className="flex-1 p-4 sm:p-6">{children}</main>
+        </div>
+        {isAdmin && <AdminBanner />}
       </SidebarInset>
     </SidebarProvider>
   );
