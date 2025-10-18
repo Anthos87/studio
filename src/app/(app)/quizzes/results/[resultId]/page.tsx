@@ -8,7 +8,7 @@ import Link from 'next/link';
 
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type Quiz, type QuizResult, type QuizQuestion } from '@/lib/types';
 import { cn } from '@/lib/utils';
